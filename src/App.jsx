@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Outlet, useOutletContext } from 'react-router-dom'
 import Header from './components/Header'
 import Hero from './components/Hero'
@@ -10,30 +10,64 @@ import Contact from './components/Contact'
 import BottomNav from './components/BottomNav'
 import Admin from './components/Admin'
 import Profile from './components/Profile'
+import Cart from './components/Cart'
+import Checkout from './components/Checkout'
 
 const Layout = () => {
   const [searchTerm, setSearchTerm] = useState("")
+  const [cart, setCart] = useState(() => {
+    const savedCart = localStorage.getItem("hoa-cart")
+    return savedCart ? JSON.parse(savedCart) : []
+  })
+
+  useEffect(() => {
+    localStorage.setItem("hoa-cart", JSON.stringify(cart))
+  }, [cart])
+
+  const addToCart = (product) => {
+    setCart((prev) => {
+      const found = prev.find((item) => item._id === product._id)
+
+      if (found) {
+        return prev.map((item) =>
+          item._id === product._id
+            ? { ...item, qty: item.qty + 1 }
+            : item
+        )
+      }
+
+      return [...prev, { ...product, qty: 1 }]
+    })
+  }
+
+  const increaseQty = (product) => addToCart(product)
+
+  const decreaseQty = (product) => {
+    setCart((prev) =>
+      prev.flatMap((item) => {
+        if (item._id !== product._id) return [item]
+        if (item.qty <= 1) return []
+        return [{ ...item, qty: item.qty - 1 }]
+      })
+    )
+  }
 
   return (
     <div>
-      <Header
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
-      />
-      <Outlet context={{ searchTerm }} />
+      <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
+      <Outlet context={{ searchTerm, cart, setCart, addToCart, decreaseQty, increaseQty }} />
       <BottomNav />
     </div>
   )
 }
 
 const Home = () => {
-  const { searchTerm } = useOutletContext()
-
+  const { searchTerm, addToCart, decreaseQty, increaseQty, cart } = useOutletContext()
   return (
     <>
-       <Hero />
+      <Hero />
       <FeatureCategory />
-      <ProductGrid searchTerm={searchTerm} />
+      <ProductGrid searchTerm={searchTerm} addToCart={addToCart} increaseQty={increaseQty} decreaseQty={decreaseQty} cart={cart} />
       <About />
       <Contact />
       <Footer />
@@ -42,11 +76,10 @@ const Home = () => {
 }
 
 const Shop = () => {
-  const { searchTerm } = useOutletContext()
-
+  const { searchTerm, addToCart, decreaseQty, increaseQty, cart } = useOutletContext()
   return (
     <div className="pb-28">
-      <ProductGrid searchTerm={searchTerm} />
+      <ProductGrid searchTerm={searchTerm} addToCart={addToCart} increaseQty={increaseQty} decreaseQty={decreaseQty} cart={cart} />
     </div>
   )
 }
@@ -62,10 +95,11 @@ const App = () => {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
+          <Route path="/checkout" element={<Checkout />} />
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/wishlist" element={<Soon name="Wishlist" />} />
-          <Route path="/cart" element={<Soon name="Cart" />} />
+          <Route path="/cart" element={<Cart />} />
           <Route path="/profile" element={<Profile />} />
         </Route>
         <Route path="/admin" element={<Admin />} />

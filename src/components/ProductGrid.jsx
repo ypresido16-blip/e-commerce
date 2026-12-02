@@ -20,8 +20,13 @@ const productImages = {
   "classicsneakers.jpg": classicSneakers,
 };
 
-const ProductGrid = ({ searchTerm }) => {
-  const [cart, setCart] = useState([]);
+const ProductGrid = ({
+  searchTerm,
+  cart,
+  addToCart,
+  increaseQty,
+  decreaseQty
+}) => {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
   const gridRef = useRef(null);
@@ -79,32 +84,6 @@ const ProductGrid = ({ searchTerm }) => {
 
   const getCartQty = (product) => {
     return cart.find((item) => item._id === product._id)?.qty || 0;
-  };
-
-  const addToCart = (product) => {
-    setCart((prev) => {
-      const found = prev.find((item) => item._id === product._id);
-
-      if (found) {
-        return prev.map((item) =>
-          item._id === product._id ? { ...item, qty: item.qty + 1 } : item,
-        );
-      }
-
-      return [...prev, { ...product, qty: 1 }];
-    });
-  };
-
-  const increaseQty = (product) => addToCart(product);
-
-  const decreaseQty = (product) => {
-    setCart((prev) =>
-      prev.flatMap((item) => {
-        if (item._id !== product._id) return [item];
-        if (item.qty <= 1) return [];
-        return [{ ...item, qty: item.qty - 1 }];
-      }),
-    );
   };
 
   // Order product through WhatsApp
