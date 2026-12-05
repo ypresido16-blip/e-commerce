@@ -15,7 +15,7 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f6f1] px-4 pt-24 pb-32 md:px-12 md:pt-32">
+    <div className="min-h-screen bg-[rgb(248,246,241)] px-4 pt-3 pb-32 md:px-1 md:pt-10">
 
       {/* Heading */}
       <div className="mx-auto max-w-7xl">
@@ -27,8 +27,8 @@ const Cart = () => {
           Continue Shopping
         </button>
 
-        <div className="mb-12 border-b border-stone-300 pb-8">
-          <p className="mb-3 text-xs tracking-[0.4em] text-amber-700">
+        <div className="mb-7">
+          <p className="mb-3 text-xs tracking-[0.4em]  text-gold">
             HOUSE OF ALTHEA
           </p>
 
@@ -80,7 +80,7 @@ const Cart = () => {
                 {cart.map((item) => (
                   <div
                     key={item._id}
-                    className="flex gap-4 border-b border-stone-200 pb-7 md:gap-7"
+                    className="flex gap-4  pb-7 md:gap-7"
                   >
                     <div className="h-36 w-28 shrink-0 overflow-hidden bg-stone-200 md:h-52 md:w-40">
                       <img
@@ -92,8 +92,8 @@ const Cart = () => {
 
                     <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
                       <div>
-                        <p className="mb-2 text-[10px] tracking-[0.2em] text-amber-700">
-                          HOUSE OF ALTHEA
+                        <p className="mb-2 text-[14px] tracking-[0.2em] text-gold">
+                          House of althea
                         </p>
 
                         <h3
@@ -150,8 +150,8 @@ const Cart = () => {
             </div>
 
             {/* Order Summary */}
-            <div className="h-fit bg-white p-6 md:p-8">
-              <p className="mb-7 border-b border-stone-200 pb-5 text-xs tracking-[0.2em] text-stone-600">
+            <div className="h-fit bg-white rounded-4xl p-6 md:p-8">
+              <p className="mb-7 border-b border-stone-200 pb-5 text-[15px] text-center tracking-[0.2em] text-stone-600">
                 ORDER SUMMARY
               </p>
 
@@ -173,12 +173,12 @@ const Cart = () => {
 
               <button
                 onClick={() => navigate("/checkout")}
-                className="mt-8 w-full bg-black py-4 text-xs tracking-[0.2em] text-white transition hover:bg-amber-700"
+                className="mt-8 w-full bg-gold py-4 text-xs tracking-[0.2em] text-white rounded-3xl transition hover:active:bg-amber-800 hover:bg-amber-700"
               >
                 PROCEED TO CHECKOUT
               </button>
 
-              <p className="mt-5 text-center text-[10px] tracking-widest text-stone-400">
+              <p className="mt-5 text-center text-[13px] tracking-widest text-gold">
                 MADE WITH LOVE BY HOUSE OF ALTHEA
               </p>
             </div>

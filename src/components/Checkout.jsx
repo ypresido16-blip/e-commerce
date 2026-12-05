@@ -59,7 +59,7 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
 
   if (cart.length === 0) {
     return (
-      <div className="min-h-screen bg-[#f8f6f1] flex flex-col items-center justify-center px-5 text-center">
+      <div className="min-h-screen bg-[rgb(248,246,241)] flex flex-col items-center justify-center px-5 text-center">
         <h2
           className="text-3xl text-stone-800"
           style={{ fontFamily: "Cormorant Garamond, serif" }}
@@ -78,25 +78,25 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f6f1] px-4 pt-24 pb-32 md:px-12 md:pt-32">
+    <div className="min-h-screen bg-[rgb(248,246,241)] px-4 pt-5 pb-32 md:px-12 md:pt-32">
 
       <div className="mx-auto max-w-5xl">
 
         <button
           onClick={() => navigate("/cart")}
-          className="mb-8 flex items-center gap-2 text-sm text-stone-500 hover:text-black"
+          className="mb-5 flex items-center gap-2 text-sm text-stone-500 hover:text-black"
         >
           <ArrowLeft size={16} />
           Back to showroom
         </button>
 
-        <div className="mb-10 border-b border-stone-300 pb-8">
-          <p className="mb-3 text-xs tracking-[0.4em] text-amber-700">
+        <div className="mb-8">
+          <p className="mb-3 text-[20px]  ml-15 tracking-[0.4em] text-gold" style={{ fontFamily: "Cormorant Garamond, serif" }}>
             HOUSE OF ALTHEA
           </p>
 
           <h1
-            className="text-5xl font-light text-stone-900 md:text-7xl"
+            className="text-3xl ml-20 font-light text-stone-900 md:text-7xl"
             style={{ fontFamily: "Cormorant Garamond, serif" }}
           >
             Complete Your Order
@@ -200,7 +200,7 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
 
             <button
               type="submit"
-              className="w-full bg-black py-4 text-xs tracking-[0.2em] text-white transition hover:bg-amber-700"
+              className="w-full bg-gold rounded-3xl py-4 text-xs tracking-[0.2em] text-white transition hover:bg-amber-700 hover:active:bg-amber-800"
             >
               PLACE ORDER ON WHATSAPP
             </button>
@@ -208,9 +208,9 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
           </form>
 
           {/* Order Summary */}
-          <div className="h-fit bg-white p-6 md:p-8">
+          <div className="h-fit bg-white rounded-4xl p-6 md:p-8">
 
-            <p className="mb-6 border-b border-stone-200 pb-5 text-xs tracking-[0.2em] text-stone-600">
+            <p className="mb-6 border-b text-center  border-stone-200 pb-5 text-xs tracking-[0.2em] text-stone-600">
               YOUR ORDER
             </p>
 
