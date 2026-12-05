@@ -28,7 +28,7 @@ const Cart = () => {
         </button>
 
         <div className="mb-7">
-          <p className="mb-3 text-[20px]  ml-15 tracking-[0.4em] text-gold" style={{ fontFamily: "Cormorant Garamond, serif" }}>
+          <p className="mb-3 text-[20px]  text-center tracking-[0.4em] text-gold" style={{ fontFamily: "Cormorant Garamond, serif" }}>
             HOUSE OF ALTHEA
           </p>
 
