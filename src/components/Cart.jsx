@@ -28,12 +28,12 @@ const Cart = () => {
         </button>
 
         <div className="mb-7">
-          <p className="mb-3 text-xs tracking-[0.4em]  text-gold">
+          <p className="mb-3 text-[20px]  ml-15 tracking-[0.4em] text-gold" style={{ fontFamily: "Cormorant Garamond, serif" }}>
             HOUSE OF ALTHEA
           </p>
 
           <h1
-            className="text-5xl font-light tracking-wide text-stone-900 md:text-7xl"
+            className="text-2xl font-light tracking-wide text-stone-900 md:text-7xl"
             style={{ fontFamily: "Cormorant Garamond, serif" }}
           >
             Your Selection
@@ -86,7 +86,7 @@ const Cart = () => {
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="h-full w-full object-cover"
+                        className="h-full rounded-2xl w-full object-cover"
                       />
                     </div>
 
