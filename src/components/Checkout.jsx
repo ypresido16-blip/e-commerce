@@ -91,12 +91,12 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
         </button>
 
         <div className="mb-8">
-          <p className="mb-3 text-[20px]  ml-15 tracking-[0.4em] text-gold" style={{ fontFamily: "Cormorant Garamond, serif" }}>
+          <p className="mb-3 text-[20px]  text-center tracking-[0.4em] text-gold" style={{ fontFamily: "Cormorant Garamond, serif" }}>
             HOUSE OF ALTHEA
           </p>
 
           <h1
-            className="text-3xl ml-20 font-light text-stone-900 md:text-7xl"
+            className="text-3xl text-center font-light text-stone-900 md:text-7xl"
             style={{ fontFamily: "Cormorant Garamond, serif" }}
           >
             Complete Your Order
