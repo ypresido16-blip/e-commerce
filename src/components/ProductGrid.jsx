@@ -6,6 +6,7 @@ import jacket from "../assets/jacket.jpg";
 import sneakers from "../assets/sneakers.jpg";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { X } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -116,34 +117,46 @@ Total: ₦${totalPrice.toLocaleString()}`;
     }),
   })).filter((section) => section.items.length > 0);
 
-  if (status === "loading") {
-    return (
-      <div id="shop" className="px-6 py-20 text-center text-gray-500">
-        <p className="text-lg">Loading products...</p>
-        <p className="mt-1 text-sm">
-          The store may take a few seconds to wake up.
-        </p>
-      </div>
-    );
-  }
+ if (status === "loading") {
+  return (
+    <div id="shop" className="flex flex-col items-center px-6 py-20 text-center">
 
-  if (status === "error") {
-    return (
-      <div id="shop" className="px-6 py-20 text-center">
-        <p className="text-lg">We could not load the products.</p>
-        <p className="mt-1 text-sm text-gray-500">
-          Check your connection and try again.
-        </p>
-        <button
-          onClick={loadProducts}
-          className="mt-5 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-black active:scale-95 transition"
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
+      <div className="h-16 w-16 animate-spin rounded-full border-4 border-stone-200 border-t-amber-600"></div>
 
+      <h2 className="mt-5 text-lg font-medium text-gray-800">
+        Loading products...
+      </h2>
+    </div>
+  );
+}
+
+
+if (status === "error") {
+  return (
+    <div id="shop" className="flex flex-col items-center px-6 py-20 text-center">
+
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-red-500">
+        <X size={38} className="text-red-500" strokeWidth={2.5} />
+      </div>
+
+      <h2 className="mt-5 text-xl font-semibold text-gray-800">
+        Unable to load products
+      </h2>
+
+      <p className="mt-2 text-sm text-gray-500">
+        Something went wrong. Please try again.
+      </p>
+
+      <button
+        onClick={loadProducts}
+        className="mt-5 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-black active:scale-95 transition"
+      >
+        Try again
+      </button>
+
+    </div>
+  );
+}
   return (
     <div id="shop" ref={gridRef}>
       {sections.length === 0 && (
