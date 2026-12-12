@@ -7,6 +7,8 @@ const ProductCard = ({
   increaseQty,
   cartQty,
   onOrder,
+  isWishlisted,
+  toggleWishlist,
 }) => {
   const originalPrice = Number(product.price);
   const totalPrice = originalPrice * cartQty;
@@ -16,7 +18,7 @@ const ProductCard = ({
   };
 
   return (
-    <div className="product-card w-[calc(50%-8px)] shrink-0 snap-start md:w-auto group relative mb-5 overflow-hidden rounded-[26px]  p-1 md:p-1.5 transition-all duration-500">
+    <div className="product-card w-[calc(50%-8px)] shrink-0 snap-start md:w-auto group relative mb-5 overflow-hidden rounded-[26px] p-1 md:p-1.5 transition-all duration-500">
 
       <div className="relative h-[240px] md:h-[440px] overflow-hidden rounded-[20px]">
 
@@ -29,14 +31,17 @@ const ProductCard = ({
 
         {/* Wishlist */}
         <button
-          aria-label="Add to wishlist"
-          className="absolute top-3 right-3 z-10 rounded-full bg-white/85 p-2 text-red-500 backdrop-blur-md transition-colors hover:bg-white"
+          onClick={() => toggleWishlist(product)}
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className={`absolute top-3 right-3 z-10 rounded-full bg-white/85 p-2 backdrop-blur-md transition-colors hover:bg-white ${
+            isWishlisted ? "text-red-500" : "text-gray-500"
+          }`}
         >
-          <Heart size={16} />
+          <Heart
+            size={16}
+            fill={isWishlisted ? "currentColor" : "none"}
+          />
         </button>
-
-        {/* Blurred bottom panel */}
-        
 
         {/* Details */}
         <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 text-white">

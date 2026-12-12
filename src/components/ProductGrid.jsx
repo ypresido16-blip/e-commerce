@@ -26,7 +26,9 @@ const ProductGrid = ({
   cart,
   addToCart,
   increaseQty,
-  decreaseQty
+  decreaseQty,
+  wishlist,
+  toggleWishlist
 }) => {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -56,7 +58,7 @@ const ProductGrid = ({
     loadProducts();
   }, [loadProducts]);
 
-  // Product scroll animation: runs when products load, not on every search key
+  // Product scroll animation
   useEffect(() => {
     if (status !== "ready") return;
 
@@ -85,6 +87,10 @@ const ProductGrid = ({
 
   const getCartQty = (product) => {
     return cart.find((item) => item._id === product._id)?.qty || 0;
+  };
+
+  const isWishlisted = (product) => {
+    return wishlist.some((item) => item._id === product._id);
   };
 
   // Order product through WhatsApp
@@ -117,46 +123,43 @@ Total: ₦${totalPrice.toLocaleString()}`;
     }),
   })).filter((section) => section.items.length > 0);
 
- if (status === "loading") {
-  return (
-    <div id="shop" className="flex flex-col items-center px-6 py-20 text-center">
+  if (status === "loading") {
+    return (
+      <div id="shop" className="flex flex-col items-center px-6 py-20 text-center">
+        <div className="h-16 w-16 animate-spin rounded-full border-4 border-stone-200 border-t-amber-600"></div>
 
-      <div className="h-16 w-16 animate-spin rounded-full border-4 border-stone-200 border-t-amber-600"></div>
-
-      <h2 className="mt-5 text-lg font-medium text-gray-800">
-        Loading products...
-      </h2>
-    </div>
-  );
-}
-
-
-if (status === "error") {
-  return (
-    <div id="shop" className="flex flex-col items-center px-3 py-10 text-center">
-
-      <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-red-500">
-        <X size={20} className="text-red-500" strokeWidth={2.5} />
+        <h2 className="mt-5 text-lg font-medium text-gray-800">
+          Loading products...
+        </h2>
       </div>
+    );
+  }
 
-      <h2 className="mt-3 text-xl font-semibold text-gray-800">
-        Unable to load products
-      </h2>
+  if (status === "error") {
+    return (
+      <div id="shop" className="flex flex-col items-center px-3 py-10 text-center">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-red-500">
+          <X size={20} className="text-red-500" strokeWidth={2.5} />
+        </div>
 
-      <p className="mt-2 text-sm text-gray-500">
-        Something went wrong. Please try again.
-      </p>
+        <h2 className="mt-3 text-xl font-semibold text-gray-800">
+          Unable to load products
+        </h2>
 
-      <button
-        onClick={loadProducts}
-        className="mt-5 rounded-full bg-gold px-3 py-2 text-sm font-semibold text-black active:scale-95 transition"
-      >
-        Try again
-      </button>
+        <p className="mt-2 text-sm text-gray-500">
+          Something went wrong. Please try again.
+        </p>
 
-    </div>
-  );
-}
+        <button
+          onClick={loadProducts}
+          className="mt-5 rounded-full bg-gold px-3 py-2 text-sm font-semibold text-black active:scale-95 transition"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div id="shop" ref={gridRef}>
       {sections.length === 0 && (
@@ -189,6 +192,8 @@ if (status === "error") {
                 decreaseQty={decreaseQty}
                 cartQty={getCartQty(product)}
                 onOrder={handleOrder}
+                isWishlisted={isWishlisted(product)}
+                toggleWishlist={toggleWishlist}
               />
             ))}
           </section>
