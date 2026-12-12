@@ -54,7 +54,7 @@ const Layout = () => {
 
   return (
     <div>
-      <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
+      <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} cart={cart} />
       <Outlet context={{ searchTerm, cart, setCart, addToCart, decreaseQty, increaseQty }} />
       <BottomNav />
     </div>

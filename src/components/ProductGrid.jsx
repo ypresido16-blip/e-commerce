@@ -133,13 +133,13 @@ Total: ₦${totalPrice.toLocaleString()}`;
 
 if (status === "error") {
   return (
-    <div id="shop" className="flex flex-col items-center px-6 py-20 text-center">
+    <div id="shop" className="flex flex-col items-center px-3 py-10 text-center">
 
       <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-red-500">
-        <X size={38} className="text-red-500" strokeWidth={2.5} />
+        <X size={20} className="text-red-500" strokeWidth={2.5} />
       </div>
 
-      <h2 className="mt-5 text-xl font-semibold text-gray-800">
+      <h2 className="mt-3 text-xl font-semibold text-gray-800">
         Unable to load products
       </h2>
 
@@ -149,7 +149,7 @@ if (status === "error") {
 
       <button
         onClick={loadProducts}
-        className="mt-5 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-black active:scale-95 transition"
+        className="mt-5 rounded-full bg-gold px-3 py-2 text-sm font-semibold text-black active:scale-95 transition"
       >
         Try again
       </button>

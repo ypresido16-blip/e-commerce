@@ -78,13 +78,13 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
   }
 
   return (
-    <div className="min-h-screen bg-[rgb(248,246,241)] px-4 pt-5 pb-32 md:px-12 md:pt-32">
+    <div className="min-h-screen bg-[rgb(248,246,241)] px-4 pt-5 pb-32 md:px-12 md:pt-15">
 
       <div className="mx-auto max-w-5xl">
 
         <button
           onClick={() => navigate("/cart")}
-          className="mb-5 flex items-center gap-2 text-sm text-stone-500 hover:text-black"
+          className="mb-5  flex items-center gap-2 text-sm text-stone-500 hover:text-black"
         >
           <ArrowLeft size={16} />
           Back to showroom

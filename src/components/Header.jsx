@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { Search, User, Heart, ShoppingCart, X } from "lucide-react";
 import gsap from "gsap";
 
-const Header = ({ searchTerm, setSearchTerm }) => {
+const Header = ({ searchTerm, setSearchTerm, cart }) => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-
+   
   const searchRef = useRef(null);
+  const cartCount = cart.reduce((total, item) => total + item.qty, 0);
 
   useEffect(() => {
     if (isSearchOpen) {
@@ -74,9 +75,14 @@ const Header = ({ searchTerm, setSearchTerm }) => {
             <Heart size={20} />
           </Link>
 
-          <Link to="/cart" className="hover:text-amber-600 transition-colors">
+          <Link to="/cart" className="relative hover:text-amber-600 transition-colors">
             <ShoppingCart size={20} />
-          </Link>
+             {cartCount > 0 && (
+         <span className="absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-black">
+          {cartCount}
+    </span>
+  )}
+</Link>
         </div>
       </nav>
 

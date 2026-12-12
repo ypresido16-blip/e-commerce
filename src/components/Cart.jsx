@@ -21,10 +21,10 @@ const Cart = () => {
       <div className="mx-auto max-w-7xl">
         <button
           onClick={() => navigate(-1)}
-          className="mb-8 flex items-center gap-2 text-sm text-stone-500 transition hover:text-black"
+          className="mb-8  flex items-center gap-2 text-sm text-stone-500 transition hover:text-black"
         >
-          <ArrowLeft size={16} />
-          Continue Shopping
+          <ArrowLeft size={18} />
+       go back to cart
         </button>
 
         <div className="mb-7">
@@ -33,7 +33,7 @@ const Cart = () => {
           </p>
 
           <h1
-            className="text-2xl font-light tracking-wide text-stone-900 md:text-7xl"
+            className="text-2xl font-light  text-center racking-wide  md:text-center text-stone-900 md:text-7xl"
             style={{ fontFamily: "Cormorant Garamond, serif" }}
           >
             Your Selection
@@ -106,6 +106,11 @@ const Cart = () => {
                         <p className="mt-2 text-sm font-medium text-stone-700">
                           ₦{Number(item.price).toLocaleString()}
                         </p>
+
+                         <div className="hidden text-sm mt-3  font-medium text-stone-900 md:block">
+                          <p>total price of product selected</p>
+                           ₦{(Number(item.price) * item.qty).toLocaleString()}
+                    </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -141,9 +146,6 @@ const Cart = () => {
                       </div>
                     </div>
 
-                    <div className="hidden text-sm font-medium text-stone-900 md:block">
-                      ₦{(Number(item.price) * item.qty).toLocaleString()}
-                    </div>
                   </div>
                 ))}
               </div>

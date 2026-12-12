@@ -13,13 +13,13 @@ useEffect(() => {
     gsap.from(".contact-animate", {
       scrollTrigger: {
         trigger: contactRef.current,
-        start: "top 80%",
+        start: "top 45%",
         toggleActions: "restart none restart reset",
       },
       opacity: 0,
       y: 60,
-      duration: 0.8,
-      stagger: 0.3,
+      duration: 3,
+      stagger: 0.7,
     })
   }, contactRef)
 
@@ -37,14 +37,14 @@ useEffect(() => {
     >
       <div className="absolute inset-0 bg-black/60"></div>
 
-      <div className="relative z-10 flex flex-col gap-6">
+      <div className="relative z-10 flex flex-col gap-3">
         
         <p className="contact-animate text-amber-600 font-extrabold text-sm tracking-widest"
           style={{ fontFamily: "Cormorant Garamond, serif" }}>
           GET IN TOUCH
         </p>
 
-        <h1 className="contact-animate text-4xl md:text-6xl font-bold"
+        <h1 className="contact-animate text-2xl md:text-6xl font-bold"
           style={{ fontFamily: "Cormorant Garamond, serif" }}>
           CONTACT US
         </h1>
@@ -59,13 +59,13 @@ useEffect(() => {
           href="https://wa.me/2348066131958"
           target="_blank"
           rel="noopener noreferrer"
-          className="contact-animate flex items-center gap-3 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white px-8 py-4 rounded-2xl tracking-widest text-sm transition-colors cursor-pointer w-fit"
+          className="contact-animate flex items-center bg-green-600 hover:bg-green-700 active:bg-green-800 text-[8px] text-white px-3 py-3 rounded-2xl  w-[40%]"
         >
-          <span className="text-2xl">💬</span>
+          <span className="text-1xl">💬</span>
           CHAT WITH US ON WHATSAPP
         </a>
 
-        <p className="contact-animate text-gray-500 text-sm tracking-widest">
+        <p className="contact-animate  text-sm tracking-widest">
           We typically respond within a few hours
         </p>
    
