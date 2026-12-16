@@ -153,9 +153,9 @@ const Wishlist = () => {
             </div>
 
             {/* Wishlist Summary */}
-            <div className="h-fit rounded-4xl bg-white p-6 md:p-8">
+            <div className="h-fit rounded-4xl bg-white p-6 md:p-6">
 
-              <p className="mb-7 border-b border-stone-200 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">
+              <p className="mb-3 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">
                 YOUR COLLECTION
               </p>
 
@@ -164,7 +164,7 @@ const Wishlist = () => {
                 <span>{wishlist.length}</span>
               </div>
 
-              <div className="my-5 border-t border-stone-200" />
+              <div className="" />
 
               <p className="text-sm leading-6 text-stone-500">
                 Your favourite House of Althea pieces are waiting for you.

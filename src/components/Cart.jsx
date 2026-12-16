@@ -15,37 +15,31 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[rgb(248,246,241)] px-4 pt-3 pb-32 md:px-1 md:pt-10">
+    <div className="min-h-screen bg-black md:px-6 lg:px-10">
 
       {/* Heading */}
-      <div className="mx-auto max-w-7xl">
+      <div className="relative mx-auto flex w-full max-w-[100%] items-center justify-center bg-black py-3 md:rounded-t-[30px] md:bg-[#f8eedf]">
+
         <button
           onClick={() => navigate(-1)}
-          className="mb-8  flex items-center gap-2 text-sm text-stone-500 transition hover:text-black"
+          className="absolute left-3 flex items-center gap-2 text-sm text-stone-500 transition hover:text-black md:left-6"
+          aria-label="Go back"
         >
           <ArrowLeft size={18} />
-       go back to cart
         </button>
 
-        <div className="mb-7">
-          <p className="mb-3 text-[20px]  text-center tracking-[0.4em] text-gold" style={{ fontFamily: "Cormorant Garamond, serif" }}>
-            HOUSE OF ALTHEA
-          </p>
+        <h1 className="text-center text-[20px] text-[#F8EEDF] md:text-stone-900">
+          Cart
+        </h1>
 
-          <h1
-            className="text-2xl font-light  text-center racking-wide  md:text-center text-stone-900 md:text-7xl"
-            style={{ fontFamily: "Cormorant Garamond, serif" }}
-          >
-            Your Selection
-          </h1>
+      </div>
 
-          <p className="mt-3 text-sm text-stone-500">
-            {cart.length} {cart.length === 1 ? "piece" : "pieces"} selected
-          </p>
-        </div>
+      {/* Cart Container */}
+      <div className="mx-auto w-full max-w-full overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-32 md:rounded-t-none md:pb-2">
 
         {cart.length === 0 ? (
-          <div className="flex min-h-[350px] flex-col items-center justify-center text-center">
+          <div className="flex min-h-[350px] flex-col items-center justify-center px-4 text-center">
+
             <ShoppingBag size={45} strokeWidth={1} className="mb-5 text-stone-400" />
 
             <h2
@@ -65,39 +59,51 @@ const Cart = () => {
             >
               EXPLORE COLLECTION
             </button>
+
           </div>
         ) : (
-          <div className="grid gap-12 lg:grid-cols-[1fr_350px]">
+
+          <div className="grid grid-cols-1 gap-8 p-0 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:pr-5 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-10">
 
             {/* Selected Products */}
-            <div>
-              <div className="mb-5 flex justify-between border-b border-stone-300 pb-4 text-xs tracking-widest text-stone-500">
+            <div className="min-w-0">
+
+              <div className="mb-5 flex justify-between border-b border-stone-300 px-5 py-4 text-xs tracking-widest text-stone-500">
                 <span>YOUR PIECES</span>
                 <span>{cart.length} ITEMS</span>
               </div>
 
-              <div className="space-y-7">
+              <div className="space-y-7 px-4 sm:px-6 md:px-8 lg:px-6 xl:px-10">
+
                 {cart.map((item) => (
+
                   <div
                     key={item._id}
-                    className="flex gap-4  pb-7 md:gap-7"
+                    className="flex gap-3 pb-7 sm:gap-5 md:gap-7"
                   >
-                    <div className="h-36 w-28 shrink-0 overflow-hidden bg-stone-200 md:h-52 md:w-40">
+
+                    {/* Product Image */}
+                    <div className="h-36 w-28 shrink-0 overflow-hidden rounded-2xl bg-stone-200 sm:h-44 sm:w-36 md:h-52 md:w-40 lg:h-52 lg:w-44 xl:h-60 xl:w-48">
+
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="h-full rounded-2xl w-full object-cover"
+                        className="h-full w-full object-cover"
                       />
+
                     </div>
 
+                    {/* Product Details */}
                     <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
+
                       <div>
+
                         <p className="mb-2 text-[14px] tracking-[0.2em] text-gold">
                           House of althea
                         </p>
 
                         <h3
-                          className="text-xl text-stone-900 md:text-2xl"
+                          className="break-words text-xl text-stone-900 md:text-2xl"
                           style={{ fontFamily: "Cormorant Garamond, serif" }}
                         >
                           {item.name}
@@ -107,14 +113,18 @@ const Cart = () => {
                           ₦{Number(item.price).toLocaleString()}
                         </p>
 
-                         <div className="hidden text-sm mt-3  font-medium text-stone-900 md:block">
+                        <div className="mt-3 hidden text-sm font-medium text-stone-900 md:block">
                           <p>total price of product selected</p>
-                           ₦{(Number(item.price) * item.qty).toLocaleString()}
-                    </div>
+                          ₦{(Number(item.price) * item.qty).toLocaleString()}
+                        </div>
+
                       </div>
 
+                      {/* Quantity and Remove */}
                       <div className="flex flex-wrap items-center justify-between gap-3">
+
                         <div className="flex items-center border border-stone-300">
+
                           <button
                             onClick={() => decreaseQty(item)}
                             className="p-2 transition hover:bg-stone-200"
@@ -134,6 +144,7 @@ const Cart = () => {
                           >
                             <Plus size={14} />
                           </button>
+
                         </div>
 
                         <button
@@ -143,17 +154,23 @@ const Cart = () => {
                           <Trash2 size={14} />
                           Remove
                         </button>
+
                       </div>
+
                     </div>
 
                   </div>
+
                 ))}
+
               </div>
+
             </div>
 
             {/* Order Summary */}
-            <div className="h-fit bg-white rounded-4xl p-6 md:p-8">
-              <p className="mb-7 border-b border-stone-200 pb-5 text-[15px] text-center tracking-[0.2em] text-stone-600">
+            <div className="m-4 h-fit min-w-0 rounded-4xl bg-white p-6 sm:m-5 md:p-8 lg:m-0 lg:my-5">
+
+              <p className="mb-7 border-b border-stone-200 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">
                 ORDER SUMMARY
               </p>
 
@@ -175,7 +192,7 @@ const Cart = () => {
 
               <button
                 onClick={() => navigate("/checkout")}
-                className="mt-8 w-full bg-gold py-4 text-xs tracking-[0.2em] text-white rounded-3xl transition hover:active:bg-amber-800 hover:bg-amber-700"
+                className="mt-8 w-full rounded-3xl bg-gold py-4 text-xs tracking-[0.2em] text-white transition hover:bg-amber-700"
               >
                 PROCEED TO CHECKOUT
               </button>
@@ -183,10 +200,13 @@ const Cart = () => {
               <p className="mt-5 text-center text-[13px] tracking-widest text-gold">
                 MADE WITH LOVE BY HOUSE OF ALTHEA
               </p>
+
             </div>
 
           </div>
+
         )}
+
       </div>
     </div>
   )

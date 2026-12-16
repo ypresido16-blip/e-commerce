@@ -30,7 +30,7 @@ const FeatureCategory = () => {
       tl.fromTo(
         ".category-card",
         {
-          rotationX: -90,
+    
           rotationY: 25,
           z: -400,
           y: 80,
@@ -42,7 +42,7 @@ const FeatureCategory = () => {
           rotationY: 0,
           z: 0,
           y: 0,
-          opacity: 1,
+      
           duration: 1,
           stagger: 0.2,
           ease: "power3.out",
@@ -148,6 +148,30 @@ const FeatureCategory = () => {
               ref={shoeRef}
               src="/models/shoe-small.glb"
               alt="Shoe in 3D"
+              camera-orbit=""
+              environment-image="neutral"
+              exposure="1.1"
+              style={{
+                width: "100%",
+                height: "100%",
+                pointerEvents: "none",
+                background: "transparent",
+              }}
+            />
+          </div>
+
+          <span className="text-sm tracking-wide">Shoes</span>
+        </div>
+
+
+        {/* Shoes */}
+        <div className="category-card flex flex-col items-center gap-2">
+          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 flex  rounded-[20px] items-center justify-center shadow-lg overflow-hidden">
+            <model-viewer
+              loading="lazy"
+              ref={shoeRef}
+              src="/models/shoe-small.glb"
+              alt="Shoe in 3D"
               camera-orbit="0deg 75deg 100%"
               environment-image="neutral"
               exposure="1.1"
@@ -163,6 +187,30 @@ const FeatureCategory = () => {
           <span className="text-sm tracking-wide">Shoes</span>
         </div>
 
+
+        
+        {/* Shoes */}
+        <div className="category-card flex flex-col items-center gap-2">
+          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 flex  rounded-[20px] items-center justify-center shadow-lg overflow-hidden">
+            <model-viewer
+              loading="lazy"
+              ref={shoeRef}
+              src="/models/shoe-small.glb"
+              alt="Shoe in 3D"
+              camera-orbit="0deg 75deg 100%"
+              environment-image="neutral"
+              exposure="1.1"
+              style={{
+                width: "100%",
+                height: "100%",
+                pointerEvents: "none",
+                background: "transparent",
+              }}
+            />
+          </div>
+
+          <span className="text-sm tracking-wide">Shoes</span>
+        </div>
       </div>
         </div>
      
