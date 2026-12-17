@@ -28,7 +28,9 @@ const ProductGrid = ({
   increaseQty,
   decreaseQty,
   wishlist,
-  toggleWishlist
+  toggleWishlist,
+  shopLayout = false,
+  activeCategory = "All"
 }) => {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -83,7 +85,7 @@ const ProductGrid = ({
     }, gridRef);
 
     return () => ctx.revert();
-  }, [products, status]);
+  }, [products, status, activeCategory]);
 
   const getCartQty = (product) => {
     return cart.find((item) => item._id === product._id)?.qty || 0;
@@ -121,7 +123,11 @@ Total: ₦${totalPrice.toLocaleString()}`;
         productCategory.toLowerCase().includes(term)
       );
     }),
-  })).filter((section) => section.items.length > 0);
+  })).filter(
+    (section) =>
+      section.items.length > 0 &&
+      (activeCategory === "All" || section.category === activeCategory)
+  );
 
   if (status === "loading") {
     return (
@@ -161,44 +167,48 @@ Total: ₦${totalPrice.toLocaleString()}`;
   }
 
   return (
-    <div id="shop" ref={gridRef}>
+    <div id="shop" ref={gridRef} className="bg-[#F8EEDF] py-3 md:py-6">
       {sections.length === 0 && (
         <p className="px-6 py-20 text-center text-gray-500">
-          {term ? `No products found for "${searchTerm}".` : "No products yet."}
+          {term ? `No products found for "${searchTerm}".` : activeCategory === "All" ? "No products yet." : `Nothing in ${activeCategory} yet.`}
         </p>
       )}
 
-      {sections.map(({ category, items }) => (
-        <div key={category} className="px-3 md:px-8">
-          <div className="flex items-center gap-4 mb-6">
-            <h2
-              className="text-2xl md:text-3xl font-semibold"
-              style={{ fontFamily: "Cormorant Garamond, serif" }}
-            >
-              {category}
-            </h2>
-          </div>
+      {/* Phone: a swipe row for each category. Desktop: a grid for each */}
+      {/* shopLayout: one grid, 2 across on phones, 4 on desktop */}
+      <div className={shopLayout ? "grid grid-cols-2 gap-x-3 gap-y-5 px-3 md:grid-cols-4 md:px-8 [&_.product-card]:w-full" : ""}>
+        {sections.map(({ category, items }) => (
+          <div key={category} className={shopLayout ? "contents" : "px-3 pb-5 md:px-8 md:pb-10"}>
+            <div className={shopLayout ? "hidden" : "flex items-center gap-4 mb-3 md:mb-6"}>
+              <h2
+                className="text-xl md:text-3xl font-semibold"
+                style={{ fontFamily: "Cormorant Garamond, serif" }}
+              >
+                {category}
+              </h2>
+            </div>
 
-          <section className="flex overflow-x-auto flex-nowrap gap-4 pb-2 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [scrollbar-width:none] md:grid md:grid-cols-4 md:overflow-visible md:pb-0">
-            {items.map((product) => (
-              <ProductCard
-                key={product._id}
-                product={{
-                  ...product,
-                  image: productImages[product.image] || product.image,
-                }}
-                onAddToCart={addToCart}
-                increaseQty={increaseQty}
-                decreaseQty={decreaseQty}
-                cartQty={getCartQty(product)}
-                onOrder={handleOrder}
-                isWishlisted={isWishlisted(product)}
-                toggleWishlist={toggleWishlist}
-              />
-            ))}
-          </section>
-        </div>
-      ))}
+            <section className={shopLayout ? "contents" : "flex gap-3 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4 md:gap-x-0.5 md:gap-y-8 md:overflow-visible"}>
+              {items.map((product) => (
+                <ProductCard
+                  key={product._id}
+                  product={{
+                    ...product,
+                    image: productImages[product.image] || product.image,
+                  }}
+                  onAddToCart={addToCart}
+                  increaseQty={increaseQty}
+                  decreaseQty={decreaseQty}
+                  cartQty={getCartQty(product)}
+                  onOrder={handleOrder}
+                  isWishlisted={isWishlisted(product)}
+                  toggleWishlist={toggleWishlist}
+                />
+              ))}
+            </section>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

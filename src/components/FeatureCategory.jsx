@@ -1,8 +1,19 @@
 import { useRef, useEffect } from "react"
-import { Sparkles } from "lucide-react"
 import "@google/model-viewer"
 import gsap from "gsap"
+import jacket from "../assets/jacket.jpg"
+import backpack from "../assets/backpack.jpg"
+import sneakers from "../assets/sneakers.jpg"
+import classicSneakers from "../assets/classicsneakers.jpg"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+
+// tiles for the phone view
+const PHONE_TILES = [
+  { name: "Clothes", image: jacket },
+  { name: "Bags", image: backpack },
+  { name: "Shoes", image: sneakers },
+  { name: "Others", image: classicSneakers },
+]
 
 gsap.registerPlugin(ScrollTrigger)
 ScrollTrigger.config({ ignoreMobileResize: true })
@@ -26,11 +37,10 @@ const FeatureCategory = () => {
         },
       })
 
-      // 1. The three category cards flip in
+      // 1. The category cards flip in
       tl.fromTo(
         ".category-card",
         {
-    
           rotationY: 25,
           z: -400,
           y: 80,
@@ -42,14 +52,14 @@ const FeatureCategory = () => {
           rotationY: 0,
           z: 0,
           y: 0,
-      
+          opacity: 1,
           duration: 1,
           stagger: 0.2,
           ease: "power3.out",
         }
       )
 
-      // 2. Both boxes jump up
+      // 2. The boxes jump up
       tl.to(
         [".clothes-tile", ".shoe-tile"],
         {
@@ -60,7 +70,7 @@ const FeatureCategory = () => {
         "+=0.1"
       )
 
-      // 3. Rotate both 3D models 360 degrees
+      // 3. Rotate the 3D models 360 degrees
       tl.to(
         orbit,
         {
@@ -82,7 +92,7 @@ const FeatureCategory = () => {
         "<"
       )
 
-      // 4. Both boxes land with a bounce
+      // 4. The boxes land with a bounce
       tl.to(
         [".clothes-tile", ".shoe-tile"],
         {
@@ -105,21 +115,37 @@ const FeatureCategory = () => {
   }, [])
 
   return (
-    <div ref={sectionRef} className="overflow-hidden">
+    <div ref={sectionRef} className="overflow-hidden bg-[#F8EEDF]">
+      {/* PHONE: swipe row of picture tiles */}
+      <div className="flex gap-3 overflow-x-auto px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden">
+        {PHONE_TILES.map((tile, index) => (
+          <div key={tile.name} className="flex shrink-0 flex-col items-center gap-2">
+            <div
+              className={`h-24 w-24 rounded-2xl border bg-white p-1 ${
+                index === 0 ? "border-gold" : "border-stone-200"
+              }`}
+            >
+              <img src={tile.image} alt={tile.name} className="h-full w-full rounded-xl object-cover" />
+            </div>
+            <span className="text-sm text-stone-800">{tile.name}</span>
+          </div>
+        ))}
+      </div>
+
       <h1
-        className="font-bold text-1xl md:text-3xl text-shadow-black text-center my-4"
+        className="hidden md:block font-bold md:text-3xl text-center my-4"
         style={{ fontFamily: "Cormorant Garamond, serif" }}
       >
         FEATURED CATEGORY
       </h1>
 
       <div
-        className="flex justify-center gap-3 md:gap-10 px-4 py-6"
+        className="hidden md:flex md:justify-center md:gap-10 md:py-12"
         style={{ perspective: "1000px" }}
       >
         {/* Clothes */}
-        <div className="category-card flex flex-col items-center gap-2">
-          <div className="clothes-tile w-24 h-24 md:w-28 md:h-28 rounded-[20px] flex items-center justify-center shadow-lg">
+        <div className="category-card flex shrink-0 flex-col items-center gap-2">
+          <div className="clothes-tile w-24 h-24 md:w-28 md:h-28 rounded-2xl border border-gold bg-white/60 flex items-center justify-center overflow-hidden">
             <model-viewer
               loading="lazy"
               ref={clothesRef}
@@ -141,32 +167,8 @@ const FeatureCategory = () => {
         </div>
 
         {/* Shoes */}
-        <div className="category-card flex flex-col items-center gap-2">
-          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 flex  rounded-[20px] items-center justify-center shadow-lg overflow-hidden">
-            <model-viewer
-              loading="lazy"
-              ref={shoeRef}
-              src="/models/shoe-small.glb"
-              alt="Shoe in 3D"
-              camera-orbit=""
-              environment-image="neutral"
-              exposure="1.1"
-              style={{
-                width: "100%",
-                height: "100%",
-                pointerEvents: "none",
-                background: "transparent",
-              }}
-            />
-          </div>
-
-          <span className="text-sm tracking-wide">Shoes</span>
-        </div>
-
-
-        {/* Shoes */}
-        <div className="category-card flex flex-col items-center gap-2">
-          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 flex  rounded-[20px] items-center justify-center shadow-lg overflow-hidden">
+        <div className="category-card flex shrink-0 flex-col items-center gap-2">
+          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 rounded-2xl border border-stone-200 bg-white/60 flex items-center justify-center overflow-hidden">
             <model-viewer
               loading="lazy"
               ref={shoeRef}
@@ -187,11 +189,32 @@ const FeatureCategory = () => {
           <span className="text-sm tracking-wide">Shoes</span>
         </div>
 
-
-        
         {/* Shoes */}
-        <div className="category-card flex flex-col items-center gap-2">
-          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 flex  rounded-[20px] items-center justify-center shadow-lg overflow-hidden">
+        <div className="category-card flex shrink-0 flex-col items-center gap-2">
+          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 rounded-2xl border border-stone-200 bg-white/60 flex items-center justify-center overflow-hidden">
+            <model-viewer
+              loading="lazy"
+              ref={shoeRef}
+              src="/models/shoe-small.glb"
+              alt="Shoe in 3D"
+              camera-orbit="0deg 75deg 100%"
+              environment-image="neutral"
+              exposure="1.1"
+              style={{
+                width: "100%",
+                height: "100%",
+                pointerEvents: "none",
+                background: "transparent",
+              }}
+            />
+          </div>
+
+          <span className="text-sm tracking-wide">Shoes</span>
+        </div>
+
+        {/* Shoes */}
+        <div className="category-card flex shrink-0 flex-col items-center gap-2">
+          <div className="shoe-tile w-24 h-24 md:w-28 md:h-28 rounded-2xl border border-stone-200 bg-white/60 flex items-center justify-center overflow-hidden">
             <model-viewer
               loading="lazy"
               ref={shoeRef}
@@ -212,9 +235,7 @@ const FeatureCategory = () => {
           <span className="text-sm tracking-wide">Shoes</span>
         </div>
       </div>
-        </div>
-     
-  
+    </div>
   )
 }
 

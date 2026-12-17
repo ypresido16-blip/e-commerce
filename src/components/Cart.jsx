@@ -15,7 +15,7 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen bg-black md:px-6 lg:px-10">
+    <div className="flex min-h-screen flex-col bg-black md:px-6 lg:px-10">
 
       {/* Heading */}
       <div className="relative mx-auto flex w-full max-w-[100%] items-center justify-center bg-black py-3 md:rounded-t-[30px] md:bg-[#f8eedf]">
@@ -35,7 +35,7 @@ const Cart = () => {
       </div>
 
       {/* Cart Container */}
-      <div className="mx-auto w-full max-w-full overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-32 md:rounded-t-none md:pb-2">
+      <div className="mx-auto w-full max-w-full flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-32 md:rounded-t-none md:pb-2">
 
         {cart.length === 0 ? (
           <div className="flex min-h-[350px] flex-col items-center justify-center px-4 text-center">

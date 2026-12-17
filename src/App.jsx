@@ -12,8 +12,8 @@ import Admin from './components/Admin'
 import Profile from './components/Profile'
 import Cart from './components/Cart'
 import Checkout from './components/Checkout'
-import Wishlist from './components/Wishlist' 
-
+import Wishlist from './components/Wishlist'
+import Shop from './components/Shop'
 
 
 const Layout = () => {
@@ -127,38 +127,6 @@ const Home = () => {
   )
 }
 
-const Shop = () => {
-  const {
-    searchTerm,
-    addToCart,
-    decreaseQty,
-    increaseQty,
-    cart,
-    wishlist,
-    toggleWishlist
-  } = useOutletContext()
-
-  return (
-    <div className="pb-28">
-      <ProductGrid
-        searchTerm={searchTerm}
-        addToCart={addToCart}
-        increaseQty={increaseQty}
-        decreaseQty={decreaseQty}
-        cart={cart}
-        wishlist={wishlist}
-        toggleWishlist={toggleWishlist}
-      />
-    </div>
-  )
-}
-
-const Soon = ({ name }) => (
-  <div className="min-h-screen bg-black pt-20 pb-28 text-center text-white">
-    {name} page coming soon
-  </div>
-)
-
 const App = () => {
   return (
     <BrowserRouter>
@@ -167,7 +135,7 @@ const App = () => {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
-         <Route path="/Wishlist" element={<Wishlist />} />
+          <Route path="/Wishlist" element={<Wishlist />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/profile" element={<Profile />} />
         </Route>

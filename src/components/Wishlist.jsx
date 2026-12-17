@@ -6,49 +6,32 @@ const Wishlist = () => {
   const navigate = useNavigate()
 
   return (
-    <div className="min-h-screen bg-[rgb(248,246,241)] px-4 pt-3 pb-32 md:px-1 md:pt-10">
+    <div className="flex min-h-screen flex-col bg-black md:px-6 lg:px-10">
 
-      <div className="mx-auto max-w-7xl">
+      {/* Heading */}
+      <div className="relative flex w-full items-center justify-center bg-black py-3 md:rounded-t-[30px] md:bg-[#F8EEDF]">
 
-        {/* Heading */}
         <button
           onClick={() => navigate(-1)}
-          className="mb-8 flex items-center gap-2 text-sm text-stone-500 transition hover:text-black"
+          className="absolute left-3 text-stone-500 transition hover:text-gold md:left-6"
+          aria-label="Go back"
         >
           <ArrowLeft size={18} />
-          go back to shopping
         </button>
 
-        <div className="mb-7">
-          <p
-            className="mb-3 text-center text-[20px] tracking-[0.4em] text-gold"
-            style={{ fontFamily: "Cormorant Garamond, serif" }}
-          >
-            HOUSE OF ALTHEA
-          </p>
+        <h1 className="text-center text-[20px] text-[#F8EEDF] md:text-stone-900">
+          Wishlist
+        </h1>
 
-          <h1
-            className="text-center text-4xl font-light tracking-wide text-stone-900 md:text-7xl"
-            style={{ fontFamily: "Cormorant Garamond, serif" }}
-          >
-            Your Wishlist
-          </h1>
+      </div>
 
-          <p className="mt-3 text-sm text-stone-500">
-            {wishlist.length} {wishlist.length === 1 ? "piece" : "pieces"} saved
-          </p>
-        </div>
+      {/* Wishlist Container */}
+      <div className="w-full flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-32 md:rounded-t-none md:pb-2">
 
         {wishlist.length === 0 ? (
+          <div className="flex min-h-[350px] flex-col items-center justify-center px-4 text-center">
 
-          /* Empty Wishlist */
-          <div className="flex min-h-[350px] flex-col items-center justify-center text-center">
-
-            <Heart
-              size={45}
-              strokeWidth={1}
-              className="mb-5 text-stone-400"
-            />
+            <Heart size={45} strokeWidth={1} className="mb-5 text-stone-400" />
 
             <h2
               className="text-3xl text-stone-800"
@@ -69,34 +52,30 @@ const Wishlist = () => {
             </button>
 
           </div>
-
         ) : (
 
-          <div className="grid gap-12 lg:grid-cols-[1fr_350px]">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:pr-5 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-10">
 
             {/* Saved Products */}
-            <div>
+            <div className="min-w-0">
 
-              <div className="mb-5 flex justify-between border-b border-stone-300 pb-4 text-xs tracking-widest text-stone-500">
+              <div className="mb-5 flex justify-between border-b border-stone-300 px-5 py-4 text-xs tracking-widest text-stone-500">
                 <span>YOUR FAVOURITES</span>
-                <span>{wishlist.length} ITEMS</span>
+                <span>{wishlist.length} {wishlist.length === 1 ? "ITEM" : "ITEMS"}</span>
               </div>
 
-              <div className="space-y-7">
+              <div className="space-y-7 px-4 sm:px-6 md:px-8 lg:px-6 xl:px-10">
 
                 {wishlist.map((item) => (
 
-                  <div
-                    key={item._id}
-                    className="flex gap-4 pb-7 md:gap-7"
-                  >
+                  <div key={item._id} className="flex gap-3 pb-7 sm:gap-5 md:gap-7">
 
                     {/* Product Image */}
-                    <div className="h-36 w-28 shrink-0 overflow-hidden bg-stone-200 md:h-52 md:w-40">
+                    <div className="h-36 w-28 shrink-0 overflow-hidden rounded-2xl bg-stone-200 sm:h-44 sm:w-36 md:h-52 md:w-40 xl:h-60 xl:w-48">
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="h-full w-full rounded-2xl object-cover"
+                        className="h-full w-full object-cover"
                       />
                     </div>
 
@@ -104,13 +83,12 @@ const Wishlist = () => {
                     <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
 
                       <div>
-
                         <p className="mb-2 text-[14px] tracking-[0.2em] text-gold">
                           House of althea
                         </p>
 
                         <h3
-                          className="text-xl text-stone-900 md:text-2xl"
+                          className="break-words text-xl text-stone-900 md:text-2xl"
                           style={{ fontFamily: "Cormorant Garamond, serif" }}
                         >
                           {item.name}
@@ -119,7 +97,6 @@ const Wishlist = () => {
                         <p className="mt-2 text-sm font-medium text-stone-700">
                           ₦{Number(item.price).toLocaleString()}
                         </p>
-
                       </div>
 
                       {/* Actions */}
@@ -127,9 +104,9 @@ const Wishlist = () => {
 
                         <button
                           onClick={() => addToCart(item)}
-                          className="bg-black px-5 py-3 text-[10px] tracking-widest text-white transition hover:bg-amber-700"
+                          className="rounded-3xl bg-gold px-6 py-2.5 text-xs text-white transition hover:bg-amber-700"
                         >
-                          ADD TO BAG
+                          Add to Bag
                         </button>
 
                         <button
@@ -153,9 +130,9 @@ const Wishlist = () => {
             </div>
 
             {/* Wishlist Summary */}
-            <div className="h-fit rounded-4xl bg-white p-6 md:p-6">
+            <div className="m-4 h-fit min-w-0 rounded-4xl bg-white p-6 sm:m-5 md:p-8 lg:m-0 lg:my-5">
 
-              <p className="mb-3 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">
+              <p className="mb-7 border-b border-stone-200 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">
                 YOUR COLLECTION
               </p>
 
@@ -164,11 +141,8 @@ const Wishlist = () => {
                 <span>{wishlist.length}</span>
               </div>
 
-              <div className="" />
-
-              <p className="text-sm leading-6 text-stone-500">
-                Your favourite House of Althea pieces are waiting for you.
-                Add them to your bag whenever you're ready.
+              <p className="mt-4 text-xs leading-5 text-stone-400">
+                Add your favourites to your bag whenever you're ready.
               </p>
 
               <button

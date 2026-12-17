@@ -18,11 +18,11 @@ const ProductCard = ({
   };
 
   return (
-    <div className="product-card w-[calc(50%-8px)] shrink-0 snap-start md:w-auto group relative mb-5 overflow-hidden rounded-[26px] p-1 md:p-1.5 transition-all duration-500">
+    <div className="product-card group flex w-[38%] shrink-0 snap-start flex-col md:w-auto">
 
-      <div className="relative h-[240px] md:h-[440px] overflow-hidden rounded-[20px]">
+      {/* Picture: rounded on phones, sharp corners on desktop */}
+      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-white/60 md:rounded-none">
 
-        {/* Product Image */}
         <img
           src={product.image}
           alt={product.name}
@@ -33,88 +33,77 @@ const ProductCard = ({
         <button
           onClick={() => toggleWishlist(product)}
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className={`absolute top-3 right-3 z-10 rounded-full bg-white/85 p-2 backdrop-blur-md transition-colors hover:bg-white ${
-            isWishlisted ? "text-red-500" : "text-gray-500"
+          className={`absolute right-2 top-2 z-10 rounded-full bg-white/85 p-2 transition-colors hover:bg-white ${
+            isWishlisted ? "text-red-500" : "text-stone-500"
           }`}
         >
-          <Heart
-            size={16}
-            fill={isWishlisted ? "currentColor" : "none"}
-          />
+          <Heart size={16} fill={isWishlisted ? "currentColor" : "none"} />
         </button>
 
-        {/* Details */}
-        <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 text-white">
-
-          <h3
-            className="truncate text-base md:text-xl font-semibold tracking-wide drop-shadow-md"
-            style={{ fontFamily: "Cormorant Garamond, serif" }}
-          >
-            {product.name}
-          </h3>
-
-          {product.description && (
-            <p className="mt-1 line-clamp-2 text-[11px] md:text-xs leading-snug text-white/80">
-              {product.description}
-            </p>
-          )}
-
-          <div className="mt-3 flex flex-col items-start gap-2 md:flex-row md:items-end md:justify-between">
-
-            {/* Price */}
-            <div className="leading-tight">
-              <p className="text-[10px] md:text-xs text-white/70">
-                {cartQty === 0 ? "Price" : "Total"}
-              </p>
-              <p className="text-sm md:text-lg font-semibold whitespace-nowrap">
-                ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}
-              </p>
-            </div>
-
-            {/* Add to Cart, then Minus and Plus */}
-            {cartQty === 0 ? (
-              <button
-                onClick={() => onAddToCart(product)}
-                className="w-full md:w-auto text-center whitespace-nowrap rounded-full bg-white px-4 md:px-6 py-2.5 text-xs md:text-sm font-semibold text-black transition-all duration-300 hover:bg-amber-100 active:scale-95"
-              >
-                Add To Cart
-              </button>
-            ) : (
-              <div className="flex w-full md:w-auto items-center justify-between gap-3 rounded-full bg-white px-3 py-2 text-black">
-                <button
-                  onClick={() => decreaseQty(product)}
-                  aria-label="Decrease quantity"
-                  className="rounded-full p-1 transition-all hover:text-amber-600 active:scale-75"
-                >
-                  <Minus size={16} />
-                </button>
-
-                <span className="min-w-[16px] text-center text-sm font-semibold">
-                  {cartQty}
-                </span>
-
-                <button
-                  onClick={() => increaseQty(product)}
-                  aria-label="Increase quantity"
-                  className="rounded-full p-1 transition-all hover:text-amber-600 active:scale-75"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Order on WhatsApp */}
-          {cartQty > 0 && (
+        {/* Add to Bag, or minus and plus.
+            On desktop "Add to Bag" shows when the mouse is over the card */}
+        <div className="absolute inset-x-2 bottom-2">
+          {cartQty === 0 ? (
             <button
-              onClick={handleOrder}
-              className="mt-2 w-full rounded-full border border-white/60 py-2 text-xs md:text-sm font-semibold text-white transition-all duration-300 hover:bg-white hover:text-black active:scale-95"
+              onClick={() => onAddToCart(product)}
+              className="flex w-full items-center justify-center gap-1 rounded-lg bg-white/90 py-2 text-xs font-medium text-black transition hover:bg-gold hover:text-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
             >
-              Order
+              <Plus size={14} />
+              Add to Bag
             </button>
+          ) : (
+            <div className="flex items-center justify-between rounded-lg bg-white/90 px-3 py-1.5 text-black">
+              <button
+                onClick={() => decreaseQty(product)}
+                aria-label="Decrease quantity"
+                className="p-1 hover:text-gold active:scale-75"
+              >
+                <Minus size={16} />
+              </button>
+
+              <span className="text-sm font-semibold">{cartQty}</span>
+
+              <button
+                onClick={() => increaseQty(product)}
+                aria-label="Increase quantity"
+                className="p-1 hover:text-gold active:scale-75"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
           )}
         </div>
       </div>
+
+      {/* Name and price: stacked on phones, side by side on desktop */}
+      <div className="flex flex-col gap-1 px-1 pt-2 md:flex-row md:items-start md:justify-between md:gap-3">
+
+        <h3
+          className="min-w-0 truncate text-sm text-stone-900 font-['Cormorant_Garamond',serif] md:font-sans md:text-sm md:uppercase"
+        >
+          {product.name}
+        </h3>
+
+        <p className="whitespace-nowrap text-sm font-bold text-stone-900 md:text-sm md:font-semibold md:text-gold">
+          ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}
+        </p>
+      </div>
+
+      {product.description && (
+        <p className="mt-1 hidden md:line-clamp-2 px-1 text-[11px] text-stone-500">
+          {product.description}
+        </p>
+      )}
+
+      {/* Order on WhatsApp */}
+      {cartQty > 0 && (
+        <button
+          onClick={handleOrder}
+          className="mt-2 hidden md:block w-full rounded-full bg-black py-2 text-xs font-semibold text-white transition hover:bg-gold md:rounded-none"
+        >
+          Order
+        </button>
+      )}
     </div>
   );
 };
