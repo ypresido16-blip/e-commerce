@@ -37,14 +37,14 @@ const BottomNav = () => {
   }, [activeTab])
 
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-50 md:hidden bg-white border-t border-stone-200 py-2 flex items-center">
+    <nav className="fixed bottom-3 left-3 right-3 z-50 flex items-center rounded-full bg-black py-2 shadow-[0_8px_30px_rgba(0,0,0,0.45)] md:hidden">
 
       {/* sliding pill */}
       <div
         ref={pillRef}
-        className="absolute left-0 top-0 h-full w-1/5 flex items-center justify-center pointer-events-none"
+        className="pointer-events-none absolute left-0 top-0 flex h-full w-1/5 items-center justify-center"
       >
-        <span className="w-[4.5rem] h-14 rounded-2xl bg-gold/20"></span>
+        <span className="h-14 w-[4.5rem] rounded-full bg-gold/20"></span>
       </div>
 
       {tabList.map((tab, index) => (
@@ -54,13 +54,13 @@ const BottomNav = () => {
             setActiveTab(index)
             navigate(tab.path)
           }}
-          className={`relative z-10 flex-1 flex flex-col items-center justify-center py-1 transition-colors duration-300 ${
-            activeTab === index ? "text-gold" : "text-stone-500"
+          className={`relative z-10 flex flex-1 flex-col items-center justify-center py-1 transition-colors duration-300 ${
+            activeTab === index ? "text-gold" : "text-stone-400"
           }`}
         >
-          <tab.icon size={24} />
+          <tab.icon size={22} />
 
-          <span className="text-xs mt-0.5">{tab.name}</span>
+          <span className="mt-0.5 text-[11px]">{tab.name}</span>
         </button>
       ))}
 
