@@ -58,7 +58,7 @@ const Profile = () => {
       </header>
 
       {/* Menu card */}
-      <nav className="profile-block mx-4 max-w-2xl divide-y divide-stone-300 overflow-hidden rounded-2xl bg-[#F8EEDF] text-stone-900 md:mx-auto">
+      <nav className="profile-block mx-4 max-w-2xl divide-y divide-stone-300 overflow-hidden rounded-2xl bg-[#F8EEDF] text-stone-900 md:w-[40vw] md:mx-auto">
         {MENU.map(({ label, to, Icon }) => (
           <Link key={label} to={to} className={rowStyle}>
             <Icon size={18} />
@@ -85,7 +85,7 @@ const Profile = () => {
         href={whatsappLink}
         target="_blank"
         rel="noreferrer"
-        className="profile-block mx-4 mt-4 flex max-w-2xl items-center justify-center gap-3 rounded-full border border-gold py-3 text-sm text-gold transition hover:bg-gold hover:text-black md:mx-auto"
+        className="profile-block mx-4 mt-4 flex max-w-2xl md:w-[66vh] items-center justify-center gap-3 rounded-full border border-gold py-3 text-sm text-gold transition hover:bg-gold hover:text-black md:mx-auto"
       >
         <MessageCircle size={18} />
         Order on WhatsApp
@@ -119,6 +119,7 @@ const Profile = () => {
         </div>
 
         <p className="mt-10 text-xs text-stone-500">
+        
           Delivery is confirmed through WhatsApp.
         </p>
       </section>

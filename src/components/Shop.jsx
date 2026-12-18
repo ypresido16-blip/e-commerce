@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useOutletContext, useNavigate } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import ProductGrid from "./ProductGrid"
-import bannerImage from "../assets/second-bg.jpg"
+import tailor from "../assets/tailor.jpg"
 
 const FILTERS = ["All", "Clothes", "Shoes", "Bags", "Others"]
 
@@ -17,7 +17,7 @@ const Shop = () => {
     toggleWishlist
   } = useOutletContext()
   const navigate = useNavigate()
-  // remembers which button was tapped
+  
   const [activeFilter, setActiveFilter] = useState("All")
 
   return (
@@ -41,9 +41,9 @@ const Shop = () => {
         </h1>
       </div>
 
-      {/* Banner picture */}
-      <div className="relative h-48 md:h-72">
-        <img src={bannerImage} alt="" className="h-full w-full object-cover" />
+  
+      <div className="relative    h-65 md:h-72">
+        <img src={tailor} alt="" className="h-full   w-full   object-cover" />
 
         <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-emerald-950/90 to-emerald-950/40 px-4 pb-4 md:px-8">
           <h2
@@ -58,10 +58,9 @@ const Shop = () => {
         </div>
       </div>
 
-      {/* Cream box, pulled up over the picture */}
       <div className="relative -mt-6 flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-28">
 
-        {/* Category buttons */}
+      
         <div className="flex gap-2 overflow-x-auto px-3 pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-8">
           {FILTERS.map((filter) => (
             <button

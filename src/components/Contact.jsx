@@ -59,7 +59,7 @@ useEffect(() => {
           href="https://wa.me/2348066131958"
           target="_blank"
           rel="noopener noreferrer"
-          className="contact-animate flex items-center bg-green-600 hover:bg-green-700 active:bg-green-800 text-[8px] text-white px-3 py-3 rounded-2xl  w-[40%]"
+          className="contact-animate flex items-center bg-green-600 hover:bg-green-700 active:bg-green-800 text-[8px] md:text-[20px] text-white px-3 py-2.5 md:py-3 rounded-2xl  w-[40%]"
         >
           <span className="text-1xl">💬</span>
           CHAT WITH US ON WHATSAPP

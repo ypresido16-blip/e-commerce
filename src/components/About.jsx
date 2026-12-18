@@ -4,15 +4,15 @@ const About = () => {
   return (
     <section  id="about" className="bg-pink-100 text-black py-20 px-6 md:px-20">
 
-      {/* Top label */}
+ 
       <p className="text-amber-600 text-xs tracking-widest mb-2">
         WHY HOUSE OF ALTHEA?
       </p>
 
-      {/* Main content */}
+     
       <div className="flex flex-col md:flex-row gap-12 items-center">
 
-        {/* Left — Text */}
+    
         <div className="w-full md:w-1/2 flex flex-col gap-6">
           <h2 className="text-4xl md:text-5xl font-extrabold leading-tight"
             style={{ fontFamily: "Cormorant Garamond, serif" }}>
@@ -26,7 +26,6 @@ const About = () => {
             the fabric that shapes it, and the person who wears it.
           </p>
 
-          {/* Features */}
           <div className="grid grid-cols-2 gap-4 mt-4">
             {[
               "100% Handmade",
@@ -42,7 +41,7 @@ const About = () => {
           </div>
         </div>
 
-        {/* Right — Image */}
+      
         <div className="w-full md:w-1/2 h-[500px] overflow-hidden">
           <img
             src={contactbg}

@@ -46,7 +46,7 @@ const Wishlist = () => {
 
             <button
               onClick={() => navigate("/shop")}
-              className="mt-7 bg-black px-8 py-3 text-xs tracking-widest text-white transition hover:bg-amber-700"
+              className="mt-7 bg-black px-8 rounded-2xl py-3 text-xs tracking-widest text-white transition hover:bg-amber-700"
             >
               EXPLORE COLLECTION
             </button>

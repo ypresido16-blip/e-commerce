@@ -17,7 +17,7 @@ const Cart = () => {
   return (
     <div className="flex min-h-screen flex-col bg-black md:px-6 lg:px-10">
 
-      {/* Heading */}
+  
       <div className="relative mx-auto flex w-full max-w-[100%] items-center justify-center bg-black py-3 md:rounded-t-[30px] md:bg-[#f8eedf]">
 
         <button
@@ -34,8 +34,8 @@ const Cart = () => {
 
       </div>
 
-      {/* Cart Container */}
-      <div className="mx-auto w-full max-w-full flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-32 md:rounded-t-none md:pb-2">
+   
+      <div className=" w-85%  max-w-full  flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDf] pb-32 md:rounded-t-none md:pb-2">
 
         {cart.length === 0 ? (
           <div className="flex min-h-[350px] flex-col items-center justify-center px-4 text-center">
@@ -55,7 +55,7 @@ const Cart = () => {
 
             <button
               onClick={() => navigate("/shop")}
-              className="mt-7 bg-black px-8 py-3 text-xs tracking-widest text-white transition hover:bg-amber-700"
+              className="mt-7 bg-black px-8 py-3 rounded-2xl text-xs tracking-widest text-white transition hover:bg-amber-700"
             >
               EXPLORE COLLECTION
             </button>
@@ -82,7 +82,7 @@ const Cart = () => {
                     className="flex gap-3 pb-7 sm:gap-5 md:gap-7"
                   >
 
-                    {/* Product Image */}
+                  
                     <div className="h-36 w-28 shrink-0 overflow-hidden rounded-2xl bg-stone-200 sm:h-44 sm:w-36 md:h-52 md:w-40 lg:h-52 lg:w-44 xl:h-60 xl:w-48">
 
                       <img
@@ -93,7 +93,7 @@ const Cart = () => {
 
                     </div>
 
-                    {/* Product Details */}
+                  
                     <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
 
                       <div>
@@ -121,11 +121,9 @@ const Cart = () => {
                       </div>
 
                       {/* Quantity and Remove */}
-                      <div className="flex flex-wrap items-center justify-between gap-3">
+                     <div className="flex flex-wrap items-center justify-between gap-3">
 
-                        <div className="flex items-center border border-stone-300">
-
-                          <button
+                        <div className="flex items-center border border-stone-300">                  <button
                             onClick={() => decreaseQty(item)}
                             className="p-2 transition hover:bg-stone-200"
                             aria-label="Decrease quantity"
@@ -167,7 +165,6 @@ const Cart = () => {
 
             </div>
 
-            {/* Order Summary */}
             <div className="m-4 h-fit min-w-0 rounded-4xl bg-white p-6 sm:m-5 md:p-8 lg:m-0 lg:my-5">
 
               <p className="mb-7 border-b border-stone-200 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">

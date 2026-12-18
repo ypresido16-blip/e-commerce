@@ -174,7 +174,7 @@ Total: ₦${totalPrice.toLocaleString()}`;
         </p>
       )}
 
-      {/* Phone: a swipe row for each category. Desktop: a grid for each */}
+
       {/* shopLayout: one grid, 2 across on phones, 4 on desktop */}
       <div className={shopLayout ? "grid grid-cols-2 gap-x-3 gap-y-5 px-3 md:grid-cols-4 md:px-8 [&_.product-card]:w-full" : ""}>
         {sections.map(({ category, items }) => (
