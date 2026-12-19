@@ -1,4 +1,6 @@
+import { useRef, useEffect } from "react";
 import { Heart, Plus, Minus } from "lucide-react";
+import gsap from "gsap";
 
 const ProductCard = ({
   product,
@@ -16,6 +18,52 @@ const ProductCard = ({
   const handleOrder = () => {
     onOrder(product, cartQty, totalPrice);
   };
+
+  // phone buttons: the pill splits into minus, count and plus
+  const holderRef = useRef(null);
+  const pillRef = useRef(null);
+  const wordsRef = useRef(null);
+  const countRef = useRef(null);
+  const minusRef = useRef(null);
+  const plusRef = useRef(null);
+  const inCart = cartQty > 0;
+  const firstTime = useRef(true);
+
+  useEffect(() => {
+    // on desktop this phone button is hidden, so there is nothing to animate
+    if (!holderRef.current || holderRef.current.offsetWidth === 0) return;
+
+    // when the page first loads, show the right state at once, without moving
+    const duration = firstTime.current ? 0 : 0.45;
+    firstTime.current = false;
+
+    const ease = inCart ? "back.out(1.4)" : "power3.inOut";
+    const options = { duration, ease, overwrite: "auto" };
+
+    // pill shrinks into a circle, its words fade, the count fades in
+    gsap.to(pillRef.current, {
+      width: inCart ? 36 : holderRef.current.offsetWidth,
+      ...options,
+    });
+    gsap.to(wordsRef.current, { opacity: inCart ? 0 : 1, duration: duration ? 0.25 : 0, overwrite: "auto" });
+    gsap.to(countRef.current, { opacity: inCart ? 1 : 0, duration: duration ? 0.3 : 0, delay: inCart && duration ? 0.15 : 0, overwrite: "auto" });
+
+    // minus and plus slide out from under it
+    gsap.to(minusRef.current, {
+      x: inCart ? -42 : 0,
+      scale: inCart ? 1 : 0.6,
+      opacity: inCart ? 1 : 0,
+      pointerEvents: inCart ? "auto" : "none",
+      ...options,
+    });
+    gsap.to(plusRef.current, {
+      x: inCart ? 42 : 0,
+      scale: inCart ? 1 : 0.6,
+      opacity: inCart ? 1 : 0,
+      pointerEvents: inCart ? "auto" : "none",
+      ...options,
+    });
+  }, [inCart]);
 
   return (
     <div className="product-card group flex w-[38%] shrink-0 snap-start flex-col md:w-auto">
@@ -40,9 +88,54 @@ const ProductCard = ({
           <Heart size={16} fill={isWishlisted ? "currentColor" : "none"} />
         </button>
 
-        {/* Add to Bag, or minus and plus.
-            On desktop "Add to Bag" shows when the mouse is over the card */}
-        <div className="absolute inset-x-2 bottom-2">
+        {/* PHONE: pill that splits into minus, count and plus */}
+        <div
+          ref={holderRef}
+          className="absolute inset-x-2 bottom-2 flex h-9 justify-center md:hidden"
+        >
+          <button
+            ref={minusRef}
+            onClick={() => decreaseQty(product)}
+            aria-label="Decrease quantity"
+            className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-black text-white shadow-md"
+            style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
+          >
+            <Minus size={16} />
+          </button>
+
+          <button
+            ref={plusRef}
+            onClick={() => increaseQty(product)}
+            aria-label="Increase quantity"
+            className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md"
+            style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
+          >
+            <Plus size={16} />
+          </button>
+
+          <button
+            ref={pillRef}
+            onClick={() => !inCart && onAddToCart(product)}
+            aria-label={inCart ? `${cartQty} in bag` : "Add to bag"}
+            className="relative z-10 flex h-9 w-full items-center justify-center overflow-hidden rounded-full bg-white/90 text-xs font-medium text-black shadow-md"
+          >
+            <span ref={wordsRef} className="flex items-center gap-1 whitespace-nowrap">
+              <Plus size={14} />
+              Add to Bag
+            </span>
+            <span
+              ref={countRef}
+              className="absolute inset-0 flex items-center justify-center bg-gold text-sm font-semibold text-black"
+              style={{ opacity: 0 }}
+            >
+              {cartQty}
+            </span>
+          </button>
+        </div>
+
+        {/* DESKTOP: Add to Bag, or minus and plus.
+            Add to Bag shows when the mouse is over the card */}
+        <div className="absolute inset-x-2 bottom-2 hidden md:block">
           {cartQty === 0 ? (
             <button
               onClick={() => onAddToCart(product)}

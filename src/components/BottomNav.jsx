@@ -11,7 +11,7 @@ const tabList = [
   { name: "Profile", icon: User, path: "/profile", fills: true },
 ]
 
-// the comet picks one of these colours on every trip
+
 const COMET_COLORS = ["#c5a46d", "#f5d98b", "#e8a87c", "#f2c6b4"]
 
 const BottomNav = () => {
@@ -19,15 +19,15 @@ const BottomNav = () => {
   const location = useLocation()
 
   const navRef = useRef(null)
-  const trailRef = useRef(null) // holds the glowing dots left behind
-  const slideRef = useRef(null) // moves left and right
-  const ballRef = useRef(null) // moves up and down, turns to face the way it flies
-  const headRef = useRef(null) // the round head (squashes when it lands)
+  const trailRef = useRef(null) 
+  const slideRef = useRef(null) 
+  const ballRef = useRef(null)
+  const headRef = useRef(null) 
   const timelineRef = useRef(null)
   const firstRun = useRef(true)
   const prevTab = useRef(0)
   const lastPoint = useRef(null)
-  const pendingPath = useRef(null) // page to open after the ball lands
+  const pendingPath = useRef(null) 
 
   const [activeTab, setActiveTab] = useState(0)
   const [filledTab, setFilledTab] = useState(0)
@@ -43,7 +43,6 @@ const BottomNav = () => {
     }
   }, [location.pathname])
 
-  // leave one glowing dot where the comet is right now
   const leaveDot = (color) => {
     if (!ballRef.current || !navRef.current || !trailRef.current) return
 
@@ -66,13 +65,11 @@ const BottomNav = () => {
     })
   }
 
-  // the comet flight
   useEffect(() => {
     if (timelineRef.current) timelineRef.current.kill()
 
     const distance = Math.abs(activeTab - prevTab.current)
 
-    // first load, or same tab: just place the ball, no flight
     if (firstRun.current || distance === 0) {
       firstRun.current = false
       prevTab.current = activeTab
@@ -88,8 +85,8 @@ const BottomNav = () => {
     const color = COMET_COLORS[Math.floor(Math.random() * COMET_COLORS.length)]
     gsap.set(ballRef.current, { color })
 
-    const duration = 0.7 + distance * 0.07 // flight time
-    const height = Math.min(90 + distance * 15, 150) // how high it flies
+    const duration = 0.7 + distance * 0.07 
+    const height = Math.min(90 + distance * 15, 150) 
     lastPoint.current = null
 
     const tl = gsap.timeline({
@@ -100,7 +97,6 @@ const BottomNav = () => {
         const x = (gsap.getProperty(slideRef.current, "xPercent") * width) / 100
         const y = gsap.getProperty(ballRef.current, "y")
 
-        // turn the comet so its head points the way it is flying
         if (lastPoint.current) {
           const dx = x - lastPoint.current.x
           const dy = y - lastPoint.current.y
@@ -112,25 +108,23 @@ const BottomNav = () => {
 
         lastPoint.current = { x, y }
 
-        // glowing trail in the air
+       
         leaveDot(color)
       },
     })
     timelineRef.current = tl
 
-    // across the bar
     tl.to(slideRef.current, { xPercent: activeTab * 100, duration, ease: "power1.inOut" }, 0)
 
-    // up into the air, then down onto the new icon
     tl.to(ballRef.current, { y: -height, duration: duration * 0.5, ease: "power2.out" }, 0)
     tl.to(ballRef.current, { y: 0, duration: duration * 0.5, ease: "power2.in" }, duration * 0.5)
 
-    // landing: turn upright, squash, settle
+
     tl.to(ballRef.current, { rotation: 0, duration: 0.05 }, duration)
     tl.to(headRef.current, { scaleX: 1.6, scaleY: 0.55, duration: 0.08, ease: "power1.out" }, duration)
     tl.to(headRef.current, { scaleX: 1, scaleY: 1, duration: 0.25, ease: "elastic.out(1, 0.5)" }, duration + 0.08)
 
-    // gold as it lands, page right after
+  
     tl.call(() => setFilledTab(activeTab), null, duration * 0.95)
     tl.call(() => {
       if (pendingPath.current) {
