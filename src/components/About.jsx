@@ -44,15 +44,15 @@ const About = () => {
       gsap.from(".about-reveal", {
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: "top 80%",
+          start: "top 92%",
           once: true,
         },
-        y: 28,
+        y: 20,
         opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform",
+        duration: 0.55,
+        stagger: 0.08,
+        ease: "power2.out",
+        clearProps: "all",
       })
     }, sectionRef)
 

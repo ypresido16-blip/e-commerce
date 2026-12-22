@@ -4,3 +4,9 @@
   --color-gold: #C9A227;
   --color-gold-dark: #B8860B;
 }
+
+html,
+body {
+  background-color: #000000;
+  overscroll-behavior-y: none;
+}
