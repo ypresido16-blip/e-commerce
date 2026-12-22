@@ -15,10 +15,20 @@ import Cart from './components/Cart'
 import Checkout from './components/Checkout'
 import Wishlist from './components/Wishlist'
 import Shop from './components/Shop'
+import Login from './components/Login'
+import Register from './components/Register'
+import {
+  clearUserSession,
+  getStoredUser,
+  getStoredUserToken,
+  saveUserSession,
+} from './lib/auth'
 
 
 const Layout = () => {
   const [searchTerm, setSearchTerm] = useState("")
+  const [token, setToken] = useState(() => getStoredUserToken())
+  const [user, setUser] = useState(() => getStoredUser())
   const [cart, setCart] = useState(() => {
     const savedCart = localStorage.getItem("hoa-cart")
     return savedCart ? JSON.parse(savedCart) : []
@@ -77,6 +87,18 @@ const Layout = () => {
     })
   }
 
+  const setAuthSession = (newToken, newUser) => {
+    setToken(newToken)
+    setUser(newUser)
+    saveUserSession(newToken, newUser)
+  }
+
+  const logoutUser = () => {
+    setToken("")
+    setUser(null)
+    clearUserSession()
+  }
+
   return (
     <div>
       <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} cart={cart} />
@@ -89,7 +111,11 @@ const Layout = () => {
         decreaseQty,
         increaseQty,
         wishlist,
-        toggleWishlist
+        toggleWishlist,
+        user,
+        token,
+        setAuthSession,
+        logoutUser
       }} />
 
       <BottomNav />
@@ -139,6 +165,8 @@ const App = () => {
           <Route path="/Wishlist" element={<Wishlist />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
         </Route>
         <Route path="/admin" element={<Admin />} />
       </Routes>

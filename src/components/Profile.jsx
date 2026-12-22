@@ -7,6 +7,7 @@ import {
   FileText,
   Heart,
   Info,
+  LogOut,
   MessageCircle,
   Phone,
   Settings,
@@ -17,6 +18,7 @@ import {
   UserPen,
 } from "lucide-react";
 import gsap from "gsap";
+import { API_URL } from "../lib/auth";
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
 
 const WHATSAPP_NUMBER = "2348066131958";
@@ -77,6 +79,10 @@ const Profile = () => {
   const context = useOutletContext() || {};
   const cart = context.cart || [];
   const wishlist = context.wishlist || [];
+  const user = context.user || null;
+  const token = context.token || "";
+  const setAuthSession = context.setAuthSession;
+  const logoutUser = context.logoutUser;
 
   const cartCount = cart.reduce((total, item) => total + (item.qty || 1), 0);
   const wishlistCount = wishlist.length;
@@ -112,10 +118,18 @@ const Profile = () => {
     return () => ctx.revert();
   }, [view]);
 
+  const effectiveProfile = {
+    ...profile,
+    name: user?.name || profile.name,
+    phone: user?.phone || profile.phone,
+    size: user?.size || profile.size,
+    city: user?.city || profile.city,
+  };
+
   const greetingDetails = [
-    profile.name ? `My name is ${profile.name}.` : "",
-    profile.size ? `Preferred size: ${profile.size}.` : "",
-    profile.city ? `Delivery city: ${profile.city}.` : "",
+    effectiveProfile.name ? `My name is ${effectiveProfile.name}.` : "",
+    effectiveProfile.size ? `Preferred size: ${effectiveProfile.size}.` : "",
+    effectiveProfile.city ? `Delivery city: ${effectiveProfile.city}.` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -129,13 +143,39 @@ const Profile = () => {
   )}`;
 
   const openEdit = () => {
-    setDraft(profile);
+    setDraft(effectiveProfile);
     setView("edit");
   };
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    setProfile({ ...draft, notifications: profile.notifications });
+    const updated = { ...draft, notifications: profile.notifications };
+    setProfile(updated);
+
+    if (token && setAuthSession) {
+      try {
+        const res = await fetch(`${API_URL}/api/auth/me`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            name: updated.name,
+            phone: updated.phone,
+            size: updated.size,
+            city: updated.city,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.user) {
+          setAuthSession(token, data.user);
+        }
+      } catch {
+        // keep local changes even if offline
+      }
+    }
+
     setSavedToast(true);
     setView("main");
     setTimeout(() => setSavedToast(false), 2400);
@@ -145,10 +185,12 @@ const Profile = () => {
     setProfile((prev) => ({ ...prev, notifications: !prev.notifications }));
   };
 
-  const displayName = profile.name.trim() || "House of Althea";
-  const displayMeta = profile.city.trim()
-    ? `${profile.city}${profile.size ? ` · Size ${profile.size}` : ""}`
-    : "Luxury Ready To Wear";
+  const displayName = user?.name || profile.name.trim() || "House of Althea";
+  const displayMeta = user?.email
+    ? user.email
+    : profile.city.trim()
+      ? `${profile.city}${profile.size ? ` · Size ${profile.size}` : ""}`
+      : "Luxury Ready To Wear";
 
   return (
     <main
@@ -201,14 +243,33 @@ const Profile = () => {
                 </h2>
                 <p className="mt-0.5 text-xs text-stone-500">{displayMeta}</p>
 
-                <button
-                  type="button"
-                  onClick={openEdit}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-medium text-stone-800 shadow-sm transition hover:border-gold hover:text-stone-950"
-                >
-                  <UserPen size={13} />
-                  Edit Profile
-                </button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={openEdit}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-medium text-stone-800 shadow-sm transition hover:border-gold hover:text-stone-950"
+                  >
+                    <UserPen size={13} />
+                    Edit Profile
+                  </button>
+
+                  {!user && (
+                    <>
+                      <Link
+                        to="/login"
+                        className="inline-flex items-center rounded-full bg-stone-900 px-4 py-1.5 text-xs font-medium text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+                      >
+                        Sign In
+                      </Link>
+                      <Link
+                        to="/register"
+                        className="inline-flex items-center rounded-full border border-gold/60 bg-[#F8EEDF]/60 px-4 py-1.5 text-xs font-medium text-stone-900 transition hover:bg-gold/20"
+                      >
+                        Register
+                      </Link>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -428,6 +489,33 @@ const Profile = () => {
                 </span>
                 <ChevronRight size={17} className="shrink-0 text-stone-400" />
               </button>
+
+              <Link to="/admin" className={rowClass}>
+                <Store size={20} strokeWidth={1.6} className="shrink-0 text-gold-dark" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-stone-900">
+                    Admin Portal
+                  </span>
+                  <span className="block truncate text-xs text-stone-500">
+                    Manage products &amp; store inventory
+                  </span>
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-stone-400" />
+              </Link>
+
+              {user && logoutUser && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    logoutUser();
+                    setView("main");
+                  }}
+                  className="group flex w-full items-center gap-4 px-5 py-4 text-left text-red-600 transition-colors hover:bg-red-50/70"
+                >
+                  <LogOut size={20} strokeWidth={1.6} className="shrink-0" />
+                  <span className="flex-1 text-sm font-medium">Sign Out</span>
+                </button>
+              )}
             </div>
           </div>
         )}
