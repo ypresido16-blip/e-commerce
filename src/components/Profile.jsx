@@ -1,50 +1,76 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Heart,
+  Info,
   MessageCircle,
   Phone,
-  Heart,
-  ShoppingCart,
-  Store,
-  Info,
-  ChevronRight,
-  ArrowUpRight,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
   Sparkles,
-  Truck,
+  Store,
+  UserPen,
 } from "lucide-react";
 import gsap from "gsap";
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
 
 const WHATSAPP_NUMBER = "2348066131958";
+const STORAGE_KEY = "hoa-profile";
 const serif = { fontFamily: "Cormorant Garamond, serif" };
 
-const GRID_BG_STYLE = {
-  backgroundColor: "#F8EEDF",
-  backgroundImage:
-    "linear-gradient(to right, rgba(201,162,39,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(201,162,39,0.12) 1px, transparent 1px)",
-  backgroundSize: "26px 26px",
+const DEFAULT_PROFILE = {
+  name: "",
+  phone: "",
+  size: "",
+  city: "",
+  notifications: true,
 };
 
 const BELIEFS = [
   {
-    tag: "01 · CRAFT",
     title: "Craftsmanship",
     text: "Thoughtfully created pieces with attention to every stitch and finishing detail.",
   },
   {
-    tag: "02 · QUALITY",
     title: "Quality",
     text: "Timeless silhouettes and handmade footwear crafted to be treasured for years.",
   },
   {
-    tag: "03 · STYLE",
     title: "Individuality",
     text: "Fashion that honours heritage while celebrating your personal expression.",
   },
 ];
 
-const rowStyle =
-  "group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-[#F5E6CF]/70 sm:px-5 sm:py-4";
+const loadProfile = () => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? { ...DEFAULT_PROFILE, ...JSON.parse(saved) } : DEFAULT_PROFILE;
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+};
+
+const rowClass =
+  "group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-[#F8EEDF]/60 active:bg-[#F8EEDF]";
+
+const SubHeader = ({ title, onBack }) => (
+  <div className="relative flex items-center justify-center border-b border-stone-200/80 px-5 py-4">
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label="Go back"
+      className="absolute left-3 flex h-9 w-9 items-center justify-center rounded-full text-stone-800 transition hover:bg-stone-100"
+    >
+      <ChevronLeft size={21} strokeWidth={1.8} />
+    </button>
+    <h1 className="text-base font-semibold tracking-tight text-stone-900">{title}</h1>
+  </div>
+);
 
 const Profile = () => {
   const pageRef = useRef(null);
@@ -55,278 +81,514 @@ const Profile = () => {
   const cartCount = cart.reduce((total, item) => total + (item.qty || 1), 0);
   const wishlistCount = wishlist.length;
 
+  const [view, setView] = useState("main"); // main | settings | edit | about | terms | privacy
+  const [profile, setProfile] = useState(loadProfile);
+  const [draft, setDraft] = useState(loadProfile);
+  const [savedToast, setSavedToast] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    } catch {
+      // ignore storage errors
+    }
+  }, [profile]);
+
   useEffect(() => {
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        ".profile-block",
-        { y: 20, opacity: 0 },
+        ".view-animate",
+        { y: 12, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.65,
-          stagger: 0.1,
-          ease: "power3.out",
+          duration: 0.35,
+          ease: "power2.out",
           clearProps: "transform,opacity",
         }
       );
     }, pageRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [view]);
+
+  const greetingDetails = [
+    profile.name ? `My name is ${profile.name}.` : "",
+    profile.size ? `Preferred size: ${profile.size}.` : "",
+    profile.city ? `Delivery city: ${profile.city}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const whatsappMessage = `Hello House of Althea, I would like to place an order.${
+    greetingDetails ? ` ${greetingDetails}` : ""
+  }`;
 
   const whatsappLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    "Hello House of Althea, I would like to place an order."
+    whatsappMessage
   )}`;
 
-  const menuItems = [
-    {
-      label: "Shop Collection",
-      subtitle: "Explore ready-to-wear & footwear",
-      to: "/shop",
-      Icon: Store,
-    },
-    {
-      label: "Wishlist",
-      subtitle: "Pieces you have saved for later",
-      to: "/wishlist",
-      Icon: Heart,
-      count: wishlistCount,
-    },
-    {
-      label: "Shopping Bag",
-      subtitle: "Review items ready to order",
-      to: "/cart",
-      Icon: ShoppingCart,
-      count: cartCount,
-    },
-  ];
+  const openEdit = () => {
+    setDraft(profile);
+    setView("edit");
+  };
+
+  const handleSaveProfile = (e) => {
+    e.preventDefault();
+    setProfile({ ...draft, notifications: profile.notifications });
+    setSavedToast(true);
+    setView("main");
+    setTimeout(() => setSavedToast(false), 2400);
+  };
+
+  const toggleNotifications = () => {
+    setProfile((prev) => ({ ...prev, notifications: !prev.notifications }));
+  };
+
+  const displayName = profile.name.trim() || "House of Althea";
+  const displayMeta = profile.city.trim()
+    ? `${profile.city}${profile.size ? ` · Size ${profile.size}` : ""}`
+    : "Luxury Ready To Wear";
 
   return (
-    <main ref={pageRef} id="profile" className="flex min-h-screen flex-col bg-black text-white">
-      {/* Upper dark hero + quick concierge section */}
-      <div className="relative overflow-hidden px-4 pb-10 pt-8 sm:px-6 md:pt-12">
-        {/* Subtle radial gold glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
-        />
+    <main
+      ref={pageRef}
+      id="profile"
+      className="min-h-screen bg-[#FFFDF9] pb-28 text-stone-900 md:bg-stone-100 md:px-4 md:py-10 md:pb-16"
+    >
+      <div className="mx-auto w-full max-w-lg overflow-hidden bg-[#FFFDF9] md:rounded-3xl md:border md:border-stone-200/80 md:shadow-[0_18px_50px_rgba(28,25,23,0.08)]">
+        {/* MAIN PROFILE VIEW */}
+        {view === "main" && (
+          <div className="view-animate">
+            {/* Top title */}
+            <header className="px-5 pb-3 pt-6">
+              <h1 className="text-2xl font-semibold tracking-tight text-stone-900">
+                Profile
+              </h1>
+            </header>
 
-        <div className="relative mx-auto max-w-xl">
-          {/* Brand Header */}
-          <header className="profile-block flex flex-col items-center text-center">
-            <div className="relative">
+            {savedToast && (
+              <div className="mx-5 mb-3 rounded-xl border border-gold/40 bg-[#F8EEDF] px-4 py-2.5 text-center text-xs font-medium text-stone-800">
+                Profile details saved for faster WhatsApp ordering.
+              </div>
+            )}
+
+            {/* Soft gradient hero card */}
+            <div className="px-5">
               <div
-                aria-hidden="true"
-                className="absolute -inset-1.5 rounded-full border border-gold/40"
-              />
-              <img
-                src={hoaLogo}
-                alt="House of Althea logo"
-                className="relative h-24 w-24 rounded-full border border-gold object-cover shadow-[0_0_30px_rgba(201,162,39,0.2)] sm:h-28 sm:w-28"
-              />
+                className="flex flex-col items-center rounded-2xl border border-stone-200/70 px-6 py-7 text-center"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(248,238,223,0.95) 0%, rgba(255,253,249,1) 100%)",
+                }}
+              >
+                <div className="relative">
+                  <img
+                    src={hoaLogo}
+                    alt="House of Althea logo"
+                    className="h-20 w-20 rounded-full border-2 border-white object-cover shadow-[0_6px_20px_rgba(201,162,39,0.22)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-gold text-black"
+                  >
+                    <Sparkles size={11} />
+                  </span>
+                </div>
+
+                <h2 className="mt-3.5 text-2xl font-medium text-stone-900" style={serif}>
+                  {displayName}
+                </h2>
+                <p className="mt-0.5 text-xs text-stone-500">{displayMeta}</p>
+
+                <button
+                  type="button"
+                  onClick={openEdit}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-medium text-stone-800 shadow-sm transition hover:border-gold hover:text-stone-950"
+                >
+                  <UserPen size={13} />
+                  Edit Profile
+                </button>
+              </div>
             </div>
 
-            <p className="mt-5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.26em] text-gold">
-              <Sparkles size={11} />
-              Luxury Ready To Wear
-            </p>
+            {/* Section 1: Discover House of Althea */}
+            <section className="mt-7">
+              <h3 className="px-5 pb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">
+                Discover House of Althea
+              </h3>
 
-            <h1
-              className="mt-1.5 text-3xl font-medium tracking-wide text-[#F8EEDF] sm:text-4xl md:text-5xl"
-              style={serif}
-            >
-              House of Althea
-            </h1>
-
-            <p className="mt-2 max-w-sm text-xs leading-5 text-stone-400 sm:text-sm">
-              Your personal concierge for handmade pieces, saved favourites, and effortless ordering.
-            </p>
-          </header>
-
-          {/* Live Quick Stats */}
-          <div className="profile-block mt-6 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-sm">
-            <Link
-              to="/cart"
-              className="flex flex-col items-center px-3 py-3.5 text-center transition hover:bg-white/[0.05]"
-            >
-              <span className="text-lg font-medium text-[#F8EEDF] sm:text-xl" style={serif}>
-                {cartCount}
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-400">
-                In Bag
-              </span>
-            </Link>
-
-            <Link
-              to="/wishlist"
-              className="flex flex-col items-center px-3 py-3.5 text-center transition hover:bg-white/[0.05]"
-            >
-              <span className="text-lg font-medium text-[#F8EEDF] sm:text-xl" style={serif}>
-                {wishlistCount}
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-400">
-                Saved
-              </span>
-            </Link>
-
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noreferrer"
-              className="flex flex-col items-center px-3 py-3.5 text-center transition hover:bg-white/[0.05]"
-            >
-              <span className="text-lg font-medium text-gold sm:text-xl" style={serif}>
-                Direct
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-400">
-                WhatsApp
-              </span>
-            </a>
-          </div>
-
-          {/* Menu Card */}
-          <nav
-            aria-label="Profile navigation"
-            className="profile-block mt-6 divide-y divide-stone-200/90 overflow-hidden rounded-2xl border border-stone-200 bg-[#F8EEDF] text-stone-900 shadow-[0_14px_35px_rgba(0,0,0,0.35)]"
-          >
-            {menuItems.map(({ label, subtitle, to, Icon, count }) => (
-              <Link key={label} to={to} className={rowStyle}>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-900 text-gold transition group-hover:bg-gold group-hover:text-black">
-                  <Icon size={17} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-stone-900">{label}</span>
-                  <span className="block truncate text-xs text-stone-500">{subtitle}</span>
-                </span>
-                {typeof count === "number" && count > 0 && (
-                  <span className="rounded-full bg-gold/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-stone-900">
-                    {count}
+              <div className="divide-y divide-stone-200/70">
+                <Link to="/shop" className={rowClass}>
+                  <Store size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">
+                      Shop Collection
+                    </span>
+                    <span className="block truncate text-xs text-stone-500">
+                      Explore ready-to-wear &amp; handmade shoes
+                    </span>
                   </span>
-                )}
-                <ChevronRight
-                  size={18}
-                  className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-900"
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </Link>
+
+                <a href={whatsappLink} target="_blank" rel="noreferrer" className={rowClass}>
+                  <MessageCircle
+                    size={20}
+                    strokeWidth={1.6}
+                    className="shrink-0 text-gold-dark"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">
+                      Order on WhatsApp
+                    </span>
+                    <span className="block truncate text-xs text-stone-500">
+                      Personal concierge &amp; custom sizing
+                    </span>
+                  </span>
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </a>
+
+                <Link to="/wishlist" className={rowClass}>
+                  <Heart size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">
+                      Manage Wishlist
+                    </span>
+                    <span className="block truncate text-xs text-stone-500">
+                      {wishlistCount === 0
+                        ? "Pieces you save will appear here"
+                        : `${wishlistCount} saved ${wishlistCount === 1 ? "piece" : "pieces"}`}
+                    </span>
+                  </span>
+                  {wishlistCount > 0 && (
+                    <span className="rounded-full bg-[#F8EEDF] px-2.5 py-0.5 text-[11px] font-semibold text-stone-800">
+                      {wishlistCount}
+                    </span>
+                  )}
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </Link>
+
+                <Link to="/cart" className={rowClass}>
+                  <ShoppingBag size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">My Bag</span>
+                    <span className="block truncate text-xs text-stone-500">
+                      {cartCount === 0
+                        ? "Your shopping bag is currently empty"
+                        : `${cartCount} ${cartCount === 1 ? "item" : "items"} ready to order`}
+                    </span>
+                  </span>
+                  {cartCount > 0 && (
+                    <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[11px] font-semibold text-stone-900">
+                      {cartCount}
+                    </span>
+                  )}
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </Link>
+              </div>
+            </section>
+
+            {/* Section 2: General */}
+            <section className="mt-6">
+              <h3 className="px-5 pb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">
+                General
+              </h3>
+
+              <div className="divide-y divide-stone-200/70">
+                <button type="button" onClick={() => setView("settings")} className={rowClass}>
+                  <Settings size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">Settings</span>
+                    <span className="block truncate text-xs text-stone-500">
+                      Notifications, terms &amp; privacy
+                    </span>
+                  </span>
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </button>
+
+                <a href={`tel:+${WHATSAPP_NUMBER}`} className={rowClass}>
+                  <Phone size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">
+                      Help &amp; Support
+                    </span>
+                    <span className="block truncate text-xs text-stone-500">
+                      Call +{WHATSAPP_NUMBER}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </a>
+
+                <button type="button" onClick={() => setView("about")} className={rowClass}>
+                  <Info size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">
+                      About House of Althea
+                    </span>
+                    <span className="block truncate text-xs text-stone-500">
+                      Our story, craft &amp; values
+                    </span>
+                  </span>
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </button>
+              </div>
+            </section>
+
+            {/* Footer note */}
+            <p className="mt-8 px-5 pb-6 text-center text-[11px] text-stone-400">
+              Delivery is confirmed personally through WhatsApp.
+            </p>
+          </div>
+        )}
+
+        {/* SETTINGS SUBVIEW */}
+        {view === "settings" && (
+          <div className="view-animate min-h-[70vh]">
+            <SubHeader title="Settings" onBack={() => setView("main")} />
+
+            <div className="mt-2 divide-y divide-stone-200/70">
+              <button type="button" onClick={openEdit} className={rowClass}>
+                <UserPen size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-stone-900">
+                    Profile &amp; Sizing
+                  </span>
+                  <span className="block truncate text-xs text-stone-500">
+                    {profile.name || profile.size || profile.city
+                      ? [profile.name, profile.size && `Size ${profile.size}`, profile.city]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : "Save name, size & city for WhatsApp orders"}
+                  </span>
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-stone-400" />
+              </button>
+
+              {/* Toggle row inspired by reference */}
+              <div className="flex items-center gap-4 px-5 py-4">
+                <Bell size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-stone-900">Notifications</p>
+                  <p className="text-xs text-stone-500">
+                    New drop &amp; WhatsApp order updates
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={profile.notifications}
+                  aria-label="Toggle notifications"
+                  onClick={toggleNotifications}
+                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                    profile.notifications ? "bg-gold" : "bg-stone-300"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
+                      profile.notifications ? "translate-x-5.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <button type="button" onClick={() => setView("terms")} className={rowClass}>
+                <FileText size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                <span className="flex-1 text-sm font-medium text-stone-900">
+                  Terms and Conditions
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-stone-400" />
+              </button>
+
+              <button type="button" onClick={() => setView("privacy")} className={rowClass}>
+                <ShieldCheck size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                <span className="flex-1 text-sm font-medium text-stone-900">
+                  Privacy Policy
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-stone-400" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* EDIT PROFILE SUBVIEW */}
+        {view === "edit" && (
+          <div className="view-animate min-h-[70vh]">
+            <SubHeader title="Edit Profile" onBack={() => setView("main")} />
+
+            <form onSubmit={handleSaveProfile} className="space-y-4 px-5 py-6">
+              <p className="text-xs leading-5 text-stone-500">
+                Save your details on this device to pre-fill your WhatsApp order messages
+                automatically.
+              </p>
+
+              <label className="block">
+                <span className="text-xs font-medium text-stone-700">Your Name</span>
+                <input
+                  type="text"
+                  value={draft.name}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  placeholder="e.g. Amara Okafor"
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-gold"
                 />
-              </Link>
-            ))}
+              </label>
 
-            <a href={`tel:+${WHATSAPP_NUMBER}`} className={rowStyle}>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-900 text-gold transition group-hover:bg-gold group-hover:text-black">
-                <Phone size={17} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-stone-900">Help &amp; Support</span>
-                <span className="block truncate text-xs text-stone-500">+{WHATSAPP_NUMBER}</span>
-              </span>
-              <ChevronRight
-                size={18}
-                className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-900"
-              />
-            </a>
+              <label className="block">
+                <span className="text-xs font-medium text-stone-700">Phone / WhatsApp</span>
+                <input
+                  type="tel"
+                  value={draft.phone}
+                  onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
+                  placeholder="e.g. +234 800 000 0000"
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-gold"
+                />
+              </label>
 
-            <a href="#about" className={rowStyle}>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-900 text-gold transition group-hover:bg-gold group-hover:text-black">
-                <Info size={17} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-stone-900">
-                  About House of Althea
-                </span>
-                <span className="block truncate text-xs text-stone-500">
-                  Our story, craft &amp; values
-                </span>
-              </span>
-              <ChevronRight
-                size={18}
-                className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-900"
-              />
-            </a>
-          </nav>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-medium text-stone-700">Preferred Size</span>
+                  <input
+                    type="text"
+                    value={draft.size}
+                    onChange={(e) => setDraft({ ...draft, size: e.target.value })}
+                    placeholder="e.g. M / EU 40"
+                    className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-gold"
+                  />
+                </label>
 
-          {/* Primary Concierge Actions */}
-          <div className="profile-block mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-center gap-2.5 rounded-full bg-gold px-5 py-3 text-sm font-medium text-black transition hover:bg-gold-dark active:scale-[0.99]"
-            >
-              <MessageCircle size={18} />
-              Order on WhatsApp
-            </a>
+                <label className="block">
+                  <span className="text-xs font-medium text-stone-700">Delivery City</span>
+                  <input
+                    type="text"
+                    value={draft.city}
+                    onChange={(e) => setDraft({ ...draft, city: e.target.value })}
+                    placeholder="e.g. Lagos"
+                    className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-gold"
+                  />
+                </label>
+              </div>
 
-            <a
-              href={`tel:+${WHATSAPP_NUMBER}`}
-              className="flex items-center justify-center gap-2.5 rounded-full border border-gold/60 px-5 py-3 text-sm font-medium text-gold transition hover:bg-gold/10 active:scale-[0.99]"
-            >
-              <Phone size={17} />
-              Call Concierge
-            </a>
+              <div className="flex gap-3 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setView("main")}
+                  className="flex-1 rounded-full border border-stone-300 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 rounded-full bg-stone-900 py-2.5 text-sm font-medium text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Editorial About Sheet */}
-      <section
-        id="about"
-        style={GRID_BG_STYLE}
-        className="profile-block flex-1 rounded-t-[32px] border-t border-stone-300/70 px-5 pb-28 pt-10 text-stone-900 sm:px-8 md:pb-16 md:pt-14"
-      >
-        <div className="mx-auto max-w-4xl">
-          <div className="text-center">
-            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-stone-600">
-              atelier journal · est. 2026
-            </p>
-            <h2 className="mt-3 text-3xl leading-tight sm:text-4xl md:text-5xl" style={serif}>
-              More Than a Brand.
-              <br />
-              A Home for Handmade Stories.
-            </h2>
+        {/* ABOUT SUBVIEW */}
+        {view === "about" && (
+          <div className="view-animate min-h-[70vh]">
+            <SubHeader title="About House of Althea" onBack={() => setView("main")} />
 
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-stone-600">
-              House of Althea is a clothing and footwear brand that celebrates craftsmanship.
-              Our ready-to-wear pieces and handmade shoes are made with care, to be worn often
-              and kept for years.
-            </p>
-          </div>
+            <div className="px-5 py-7">
+              <div className="text-center">
+                <h2 className="text-3xl leading-tight text-stone-900" style={serif}>
+                  More Than a Brand.
+                  <br />
+                  A Home for Handmade Stories.
+                </h2>
+                <p className="mt-4 text-sm leading-6 text-stone-600">
+                  House of Althea is a clothing and footwear brand that celebrates
+                  craftsmanship. Our ready-to-wear pieces and handmade shoes are made with
+                  care, to be worn often and kept for years.
+                </p>
+              </div>
 
-          {/* Belief Cards */}
-          <div className="mt-10 grid gap-4 sm:gap-5 md:grid-cols-3">
-            {BELIEFS.map((belief) => (
-              <article
-                key={belief.title}
-                className="rounded-2xl border border-stone-300/80 bg-[#FFFDF8] p-5 text-left shadow-[0_8px_24px_rgba(28,25,23,0.05)] transition hover:border-gold/70"
+              <div className="mt-7 divide-y divide-stone-200/80 rounded-2xl border border-stone-200/80 bg-[#F8EEDF]/50">
+                {BELIEFS.map((belief) => (
+                  <div key={belief.title} className="px-5 py-4">
+                    <h3 className="text-xl text-gold-dark" style={serif}>
+                      {belief.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-stone-600">{belief.text}</p>
+                  </div>
+                ))}
+              </div>
+
+              <a
+                href={whatsappLink}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-gold py-3 text-sm font-medium text-black transition hover:bg-gold-dark"
               >
-                <p className="font-mono text-[10px] tracking-[0.18em] text-gold">{belief.tag}</p>
-                <h3 className="mt-2 text-2xl text-stone-900" style={serif}>
-                  {belief.title}
-                </h3>
-                <p className="mt-2 text-xs leading-6 text-stone-600">{belief.text}</p>
-              </article>
-            ))}
+                <MessageCircle size={18} />
+                Chat With Our Concierge
+              </a>
+            </div>
           </div>
+        )}
 
-          {/* Delivery Note Footer Strip */}
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-stone-300/80 bg-stone-900 px-5 py-4 text-[#F8EEDF] sm:flex-row sm:px-6">
-            <div className="flex items-center gap-3 text-center sm:text-left">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold">
-                <Truck size={17} />
-              </span>
-              <p className="text-xs leading-5 text-stone-300">
-                Delivery timing and custom sizing are confirmed personally through WhatsApp.
+        {/* TERMS SUBVIEW */}
+        {view === "terms" && (
+          <div className="view-animate min-h-[70vh]">
+            <SubHeader title="Terms and Conditions" onBack={() => setView("settings")} />
+            <div className="space-y-4 px-5 py-6 text-sm leading-6 text-stone-600">
+              <p>
+                All orders placed through House of Althea are reviewed and confirmed directly
+                via WhatsApp, including sizing, availability, and delivery fees.
+              </p>
+              <p>
+                Handmade and custom-sized pieces may require additional preparation time. Our
+                concierge team will share an estimated delivery window before you complete
+                payment.
+              </p>
+              <p>
+                If you have questions about an order, reach out to us at +{WHATSAPP_NUMBER}.
               </p>
             </div>
-
-            <Link
-              to="/shop"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gold px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-black transition hover:bg-gold-dark"
-            >
-              Explore Shop
-              <ArrowUpRight size={14} />
-            </Link>
           </div>
-        </div>
-      </section>
+        )}
+
+        {/* PRIVACY SUBVIEW */}
+        {view === "privacy" && (
+          <div className="view-animate min-h-[70vh]">
+            <SubHeader title="Privacy Policy" onBack={() => setView("settings")} />
+            <div className="space-y-4 px-5 py-6 text-sm leading-6 text-stone-600">
+              <p>
+                Your profile details (name, phone number, preferred size, and delivery city),
+                bag, and wishlist are stored locally in your browser on this device.
+              </p>
+              <p>
+                Information is only shared with House of Althea when you choose to send a
+                message through WhatsApp to place or confirm an order.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 };
