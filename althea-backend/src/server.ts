@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import dns from "node:dns";
 import "dotenv/config";
 
+import argon2 from "argon2";
+import { z } from "zod";
 import mongoose from "mongoose";
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
@@ -68,19 +70,68 @@ interface AuthRequest extends Request {
   user?: TokenPayload;
 }
 
-const hashPassword = (password: string): string => {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${derived}`;
+// Validation schemas (Zod)
+const registerSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(120),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters").max(128),
+  phone: z.string().trim().max(40).optional().default(""),
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
+  password: z.string().min(1, "Password is required").max(128),
+});
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(1, "Name cannot be empty").max(120).optional(),
+  phone: z.string().trim().max(40).optional(),
+  size: z.string().trim().max(40).optional(),
+  city: z.string().trim().max(80).optional(),
+});
+
+const createProductSchema = z.object({
+  name: z.string().trim().min(1, "Product name is required").max(160),
+  price: z.coerce.number().min(0, "Price must be 0 or greater"),
+  description: z.string().trim().max(2000).optional().default(""),
+  image: z.string().trim().min(1, "Product image is required"),
+  category: z.string().trim().min(1).max(60).optional().default("Others"),
+});
+
+const updateProductSchema = createProductSchema.partial();
+
+const formatZodError = (error: z.ZodError): string => {
+  const first = error.issues[0];
+  return first?.message || "Invalid request data";
 };
 
-const verifyPassword = (password: string, stored: string): boolean => {
+const hashPassword = async (password: string): Promise<string> => {
+  return argon2.hash(password, {
+    type: argon2.argon2id,
+  });
+};
+
+const verifyLegacyScrypt = (password: string, stored: string): boolean => {
   const [salt, keyHex] = stored.split(":");
   if (!salt || !keyHex) return false;
   const derived = crypto.scryptSync(password, salt, 64);
   const key = Buffer.from(keyHex, "hex");
   if (derived.length !== key.length) return false;
   return crypto.timingSafeEqual(derived, key);
+};
+
+const verifyPassword = async (
+  password: string,
+  stored: string
+): Promise<boolean> => {
+  if (stored.startsWith("$argon2")) {
+    try {
+      return await argon2.verify(stored, password);
+    } catch {
+      return false;
+    }
+  }
+  return verifyLegacyScrypt(password, stored);
 };
 
 const safeEqualString = (a: string, b: string): boolean => {
@@ -310,28 +361,14 @@ app.get("/api", (_req, res) => {
 
 app.post("/api/auth/register", async (req, res) => {
   try {
-    const name = String(req.body?.name || "").trim();
-    const email = String(req.body?.email || "").trim().toLowerCase();
-    const password = String(req.body?.password || "");
-    const phone = String(req.body?.phone || "").trim();
-
-    if (!name || !email || !password) {
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
       return res.status(400).json({
-        message: "Name, email, and password are required",
+        message: formatZodError(parsed.error),
       });
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({
-        message: "Please enter a valid email address",
-      });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({
-        message: "Password must be at least 6 characters",
-      });
-    }
+    const { name, email, password, phone } = parsed.data;
 
     const existing = await User.findOne({ email });
     if (existing) {
@@ -344,7 +381,7 @@ app.post("/api/auth/register", async (req, res) => {
       name,
       email,
       phone,
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
       role: "user",
     });
 
@@ -368,17 +405,17 @@ app.post("/api/auth/register", async (req, res) => {
 
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const email = String(req.body?.email || "").trim().toLowerCase();
-    const password = String(req.body?.password || "");
-
-    if (!email || !password) {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) {
       return res.status(400).json({
-        message: "Email and password are required",
+        message: formatZodError(parsed.error),
       });
     }
 
+    const { email, password } = parsed.data;
+
     const user = await User.findOne({ email });
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!user || !(await verifyPassword(password, user.passwordHash))) {
       return res.status(401).json({
         message: "Invalid email or password",
       });
@@ -405,14 +442,14 @@ app.post("/api/auth/login", async (req, res) => {
 
 app.post("/api/auth/admin/login", async (req, res) => {
   try {
-    const email = String(req.body?.email || "").trim().toLowerCase();
-    const password = String(req.body?.password || "");
-
-    if (!email || !password) {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) {
       return res.status(400).json({
-        message: "Admin email and password are required",
+        message: formatZodError(parsed.error),
       });
     }
+
+    const { email, password } = parsed.data;
 
     // Check env-configured admin credentials first
     const envAdminEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
@@ -444,7 +481,7 @@ app.post("/api/auth/admin/login", async (req, res) => {
 
     // Also allow MongoDB users with role === "admin"
     const adminUser = await User.findOne({ email, role: "admin" });
-    if (adminUser && verifyPassword(password, adminUser.passwordHash)) {
+    if (adminUser && (await verifyPassword(password, adminUser.passwordHash))) {
       const token = signToken({
         sub: String(adminUser._id),
         email: adminUser.email,
@@ -510,19 +547,14 @@ app.put("/api/auth/me", requireAuth, async (req: AuthRequest, res) => {
       return res.status(400).json({ message: "Cannot update this account" });
     }
 
-    const updates: Record<string, string> = {};
-    if (typeof req.body?.name === "string" && req.body.name.trim()) {
-      updates.name = req.body.name.trim();
+    const parsed = updateProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: formatZodError(parsed.error) });
     }
-    if (typeof req.body?.phone === "string") {
-      updates.phone = req.body.phone.trim();
-    }
-    if (typeof req.body?.size === "string") {
-      updates.size = req.body.size.trim();
-    }
-    if (typeof req.body?.city === "string") {
-      updates.city = req.body.city.trim();
-    }
+
+    const updates = Object.fromEntries(
+      Object.entries(parsed.data).filter(([, value]) => value !== undefined)
+    );
 
     const user = await User.findByIdAndUpdate(req.user.sub, updates, {
       new: true,
@@ -634,21 +666,14 @@ app.post("/api/cart", async (req, res) => {
 // Create a product (admin only)
 app.post("/api/products", requireAdmin, async (req, res) => {
   try {
-    const { name, price, description, image, category } = req.body;
-
-    if (!name || price === undefined || !image) {
+    const parsed = createProductSchema.safeParse(req.body);
+    if (!parsed.success) {
       return res.status(400).json({
-        message: "Name, price and image are required",
+        message: formatZodError(parsed.error),
       });
     }
 
-    const newProduct = await Product.create({
-      name,
-      price: Number(price),
-      description: description || "",
-      image,
-      category: category || "Others",
-    });
+    const newProduct = await Product.create(parsed.data);
 
     return res.status(201).json(newProduct);
   } catch (error) {
@@ -663,9 +688,20 @@ app.post("/api/products", requireAdmin, async (req, res) => {
 // Update a product (admin only)
 app.put("/api/products/:id", requireAdmin, async (req, res) => {
   try {
+    const parsed = updateProductSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: formatZodError(parsed.error),
+      });
+    }
+
+    const updates = Object.fromEntries(
+      Object.entries(parsed.data).filter(([, value]) => value !== undefined)
+    );
+
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true }
     );
 
