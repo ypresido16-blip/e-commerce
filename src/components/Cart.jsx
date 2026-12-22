@@ -1,10 +1,11 @@
 import { useOutletContext, useNavigate } from "react-router-dom"
-import { Minus, Plus, Trash2, ArrowLeft, ShoppingBag } from "lucide-react"
+import { Minus, Plus, Trash2, ArrowLeft, ArrowRight, Lock, ShoppingBag } from "lucide-react"
 
 const Cart = () => {
   const { cart, increaseQty, decreaseQty, setCart } = useOutletContext()
   const navigate = useNavigate()
 
+  const totalItems = cart.reduce((sum, item) => sum + item.qty, 0)
   const subtotal = cart.reduce(
     (total, item) => total + Number(item.price) * item.qty,
     0
@@ -165,40 +166,98 @@ const Cart = () => {
 
             </div>
 
-            <div className="m-4 h-fit min-w-0 rounded-4xl bg-white p-6 sm:m-5 md:p-8 lg:m-0 lg:my-5">
+            <aside className="m-4 h-fit min-w-0 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-sm sm:m-5 md:p-7 lg:sticky lg:top-24 lg:m-0 lg:my-5">
+              <div className="mb-5 flex items-center justify-between border-b border-stone-100 pb-4">
+                <p
+                  className="text-2xl font-light text-stone-900"
+                  style={{ fontFamily: "Cormorant Garamond, serif" }}
+                >
+                  Order Summary
+                </p>
+                <span className="rounded-full bg-[rgb(248,246,241)] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-stone-600">
+                  {totalItems} {totalItems === 1 ? "item" : "items"}
+                </span>
+              </div>
 
-              <p className="mb-7 border-b border-stone-200 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">
-                ORDER SUMMARY
-              </p>
+              {/* Mini Preview Strip */}
+              <div className="mb-5 flex items-center gap-2">
+                {cart.slice(0, 4).map((item) => (
+                  <div
+                    key={item._id}
+                    className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl border border-stone-100 bg-stone-100"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-full w-full object-cover"
+                    />
+                    {item.qty > 1 && (
+                      <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-stone-900/85 px-1 text-[9px] font-medium text-white">
+                        {item.qty}
+                      </span>
+                    )}
+                  </div>
+                ))}
+                {cart.length > 4 && (
+                  <div className="flex h-14 w-12 shrink-0 items-center justify-center rounded-xl bg-[rgb(248,246,241)] text-xs font-medium text-stone-600">
+                    +{cart.length - 4}
+                  </div>
+                )}
+              </div>
 
-              <div className="flex justify-between text-sm text-stone-600">
-                <span>Subtotal</span>
-                <span>₦{subtotal.toLocaleString()}</span>
+              {/* Breakdown */}
+              <div className="space-y-2.5 text-sm">
+                <div className="flex justify-between text-stone-500">
+                  <span>Subtotal ({totalItems} {totalItems === 1 ? "item" : "items"})</span>
+                  <span className="font-medium text-stone-800">
+                    ₦{subtotal.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex justify-between text-stone-500">
+                  <span>Delivery</span>
+                  <span className="text-xs font-medium text-amber-800">
+                    Confirmed on WhatsApp
+                  </span>
+                </div>
               </div>
 
               <div className="my-5 border-t border-stone-200" />
 
-              <div className="flex justify-between text-lg font-semibold text-stone-900">
-                <span>Total</span>
-                <span>₦{subtotal.toLocaleString()}</span>
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-medium uppercase tracking-[0.18em] text-stone-600">
+                  Estimated Total
+                </span>
+                <span className="text-xl font-semibold text-stone-900">
+                  ₦{subtotal.toLocaleString()}
+                </span>
               </div>
 
-              <p className="mt-4 text-xs leading-5 text-stone-400">
-                Delivery charges will be confirmed during checkout.
-              </p>
+              <div className="mt-5 flex items-center justify-center gap-1.5 rounded-xl bg-[rgb(248,246,241)] px-3 py-2.5 text-center text-[11px] text-stone-500">
+                <Lock size={12} className="shrink-0 text-gold" />
+                <span>No payment is charged here. Finalize on WhatsApp.</span>
+              </div>
 
               <button
+                type="button"
                 onClick={() => navigate("/checkout")}
-                className="mt-8 w-full rounded-3xl bg-gold py-4 text-xs tracking-[0.2em] text-white transition hover:bg-amber-700"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gold py-4 text-xs font-medium tracking-[0.2em] text-white shadow-sm transition hover:bg-gold-dark active:scale-[0.99]"
               >
                 PROCEED TO CHECKOUT
+                <ArrowRight size={15} />
               </button>
 
-              <p className="mt-5 text-center text-[13px] tracking-widest text-gold">
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="mt-3 w-full rounded-full border border-stone-200 bg-white py-3 text-[11px] font-medium tracking-[0.18em] text-stone-700 transition hover:border-gold hover:text-stone-900"
+              >
+                CONTINUE SHOPPING
+              </button>
+
+              <p className="mt-5 text-center text-[10px] tracking-[0.24em] text-gold">
                 MADE WITH LOVE BY HOUSE OF ALTHEA
               </p>
-
-            </div>
+            </aside>
 
           </div>
 

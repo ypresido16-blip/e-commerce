@@ -1,9 +1,22 @@
+import { useState } from "react"
 import { useOutletContext, useNavigate } from "react-router-dom"
-import { ArrowLeft, Heart, ShoppingBag, Trash2 } from "lucide-react"
+import { ArrowLeft, Check, Heart, ShoppingBag, Trash2 } from "lucide-react"
 
 const Wishlist = () => {
   const { wishlist, toggleWishlist, addToCart } = useOutletContext()
   const navigate = useNavigate()
+  const [addedAll, setAddedAll] = useState(false)
+
+  const collectionValue = wishlist.reduce(
+    (total, item) => total + Number(item.price),
+    0
+  )
+
+  const handleAddAllToBag = () => {
+    wishlist.forEach((item) => addToCart(item))
+    setAddedAll(true)
+    setTimeout(() => setAddedAll(false), 2500)
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-black md:px-6 lg:px-10">
@@ -130,34 +143,100 @@ const Wishlist = () => {
             </div>
 
             {/* Wishlist Summary */}
-            <div className="m-4 h-fit min-w-0 rounded-4xl bg-white p-6 sm:m-5 md:p-8 lg:m-0 lg:my-5">
-
-              <p className="mb-7 border-b border-stone-200 pb-5 text-center text-[15px] tracking-[0.2em] text-stone-600">
-                YOUR COLLECTION
-              </p>
-
-              <div className="flex justify-between text-sm text-stone-600">
-                <span>Saved pieces</span>
-                <span>{wishlist.length}</span>
+            <aside className="m-4 h-fit min-w-0 rounded-3xl border border-stone-200/80 bg-white p-6 shadow-sm sm:m-5 md:p-7 lg:sticky lg:top-24 lg:m-0 lg:my-5">
+              <div className="mb-5 flex items-center justify-between border-b border-stone-100 pb-4">
+                <p
+                  className="text-2xl font-light text-stone-900"
+                  style={{ fontFamily: "Cormorant Garamond, serif" }}
+                >
+                  Your Collection
+                </p>
+                <span className="rounded-full bg-[rgb(248,246,241)] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-stone-600">
+                  {wishlist.length} {wishlist.length === 1 ? "piece" : "pieces"}
+                </span>
               </div>
 
-              <p className="mt-4 text-xs leading-5 text-stone-400">
-                Add your favourites to your bag whenever you're ready.
-              </p>
+              {/* Mini Preview Strip */}
+              <div className="mb-5 flex items-center gap-2">
+                {wishlist.slice(0, 4).map((item) => (
+                  <div
+                    key={item._id}
+                    className="h-14 w-12 shrink-0 overflow-hidden rounded-xl border border-stone-100 bg-stone-100"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ))}
+                {wishlist.length > 4 && (
+                  <div className="flex h-14 w-12 shrink-0 items-center justify-center rounded-xl bg-[rgb(248,246,241)] text-xs font-medium text-stone-600">
+                    +{wishlist.length - 4}
+                  </div>
+                )}
+              </div>
+
+              {/* Breakdown */}
+              <div className="space-y-2.5 text-sm">
+                <div className="flex justify-between text-stone-500">
+                  <span>Saved pieces</span>
+                  <span className="font-medium text-stone-800">{wishlist.length}</span>
+                </div>
+                <div className="flex justify-between text-stone-500">
+                  <span>Collection value</span>
+                  <span className="font-semibold text-stone-900">
+                    ₦{collectionValue.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="my-5 rounded-xl bg-[rgb(248,246,241)] px-4 py-3 text-center">
+                <p className="text-[11px] leading-5 text-stone-500">
+                  Move all your saved favourites to your bag in one tap whenever you&apos;re ready.
+                </p>
+              </div>
 
               <button
-                onClick={() => navigate("/shop")}
-                className="mt-8 flex w-full items-center justify-center gap-2 rounded-3xl bg-gold py-4 text-xs tracking-[0.2em] text-white transition hover:bg-amber-700"
+                type="button"
+                onClick={handleAddAllToBag}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-gold py-4 text-xs font-medium tracking-[0.2em] text-white shadow-sm transition hover:bg-gold-dark active:scale-[0.99]"
               >
-                <ShoppingBag size={16} />
+                {addedAll ? (
+                  <>
+                    <Check size={16} />
+                    ADDED TO BAG
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag size={16} />
+                    ADD ALL TO BAG
+                  </>
+                )}
+              </button>
+
+              {addedAll && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/cart")}
+                  className="mt-2.5 w-full rounded-full bg-stone-900 py-3 text-[11px] font-medium tracking-[0.18em] text-white transition hover:bg-stone-800"
+                >
+                  VIEW BAG
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="mt-3 w-full rounded-full border border-stone-200 bg-white py-3 text-[11px] font-medium tracking-[0.18em] text-stone-700 transition hover:border-gold hover:text-stone-900"
+              >
                 CONTINUE SHOPPING
               </button>
 
-              <p className="mt-5 text-center text-[13px] tracking-widest text-gold">
+              <p className="mt-5 text-center text-[10px] tracking-[0.24em] text-gold">
                 MADE WITH LOVE BY HOUSE OF ALTHEA
               </p>
-
-            </div>
+            </aside>
 
           </div>
 
