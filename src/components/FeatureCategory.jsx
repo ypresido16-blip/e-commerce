@@ -77,7 +77,7 @@ const FeatureCategory = () => {
       </h1>
 
       <div
-        className="flex gap-3 overflow-x-auto px-4 py-12 md:justify-center md:gap-10"
+        className="flex gap-3 overflow-x-auto px-4 py-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center md:gap-10"
         style={{ perspective: "1000px" }}
       >
         {MODELS.map((item, index) => (
