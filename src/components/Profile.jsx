@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   Bell,
+  Camera,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -13,8 +14,8 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Store,
+  Trash2,
   UserPen,
 } from "lucide-react";
 import gsap from "gsap";
@@ -30,8 +31,33 @@ const DEFAULT_PROFILE = {
   phone: "",
   size: "",
   city: "",
+  avatar: "",
   notifications: true,
 };
+
+const compressAvatar = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 320;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
 const BELIEFS = [
   {
@@ -181,10 +207,32 @@ const Profile = () => {
     setTimeout(() => setSavedToast(false), 2400);
   };
 
+  const handleAvatarUpload = async (e, saveImmediately = false) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith("image/")) return;
+
+    try {
+      const dataUrl = await compressAvatar(file);
+      if (saveImmediately) {
+        setProfile((prev) => ({ ...prev, avatar: dataUrl }));
+        setDraft((prev) => ({ ...prev, avatar: dataUrl }));
+        setSavedToast(true);
+        setTimeout(() => setSavedToast(false), 2400);
+      } else {
+        setDraft((prev) => ({ ...prev, avatar: dataUrl }));
+      }
+    } catch {
+      // ignore invalid image files
+    } finally {
+      e.target.value = "";
+    }
+  };
+
   const toggleNotifications = () => {
     setProfile((prev) => ({ ...prev, notifications: !prev.notifications }));
   };
 
+  const avatarSrc = profile.avatar || hoaLogo;
   const displayName = user?.name || profile.name.trim() || "House of Althea";
   const displayMeta = user?.email
     ? user.email
@@ -226,16 +274,22 @@ const Profile = () => {
               >
                 <div className="relative">
                   <img
-                    src={hoaLogo}
-                    alt="House of Althea logo"
+                    src={avatarSrc}
+                    alt={displayName}
                     className="h-20 w-20 rounded-full border-2 border-white object-cover shadow-[0_6px_20px_rgba(201,162,39,0.22)]"
                   />
-                  <span
-                    aria-hidden="true"
-                    className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-gold text-black"
+                  <label
+                    aria-label="Upload profile picture"
+                    className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-gold text-black shadow-sm transition hover:bg-gold-dark"
                   >
-                    <Sparkles size={11} />
-                  </span>
+                    <Camera size={12} />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleAvatarUpload(e, true)}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
 
                 <h2 className="mt-3.5 text-2xl font-medium text-stone-900" style={serif}>
@@ -526,6 +580,52 @@ const Profile = () => {
             <SubHeader title="Edit Profile" onBack={() => setView("main")} />
 
             <form onSubmit={handleSaveProfile} className="space-y-4 px-5 py-6">
+              {/* Profile picture upload */}
+              <div className="flex flex-col items-center rounded-2xl border border-stone-200/80 bg-[#F8EEDF]/45 px-4 py-5 text-center">
+                <div className="relative">
+                  <img
+                    src={draft.avatar || hoaLogo}
+                    alt="Profile preview"
+                    className="h-20 w-20 rounded-full border-2 border-white object-cover shadow-sm"
+                  />
+                  <label
+                    aria-label="Choose profile photo"
+                    className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-gold text-black shadow-sm transition hover:bg-gold-dark"
+                  >
+                    <Camera size={12} />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleAvatarUpload(e, false)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="mt-3 flex items-center gap-2.5">
+                  <label className="cursor-pointer rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-medium text-stone-800 transition hover:border-gold">
+                    {draft.avatar ? "Change Photo" : "Upload Photo"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleAvatarUpload(e, false)}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {draft.avatar && (
+                    <button
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, avatar: "" }))}
+                      className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                    >
+                      <Trash2 size={12} />
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <p className="text-xs leading-5 text-stone-500">
                 Save your details on this device to pre-fill your WhatsApp order messages
                 automatically.
