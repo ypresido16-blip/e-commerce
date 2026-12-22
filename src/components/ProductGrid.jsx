@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import ProductCard from "./ProductCard";
+import ClothLoader from "./ClothLoader";
 import classicSneakers from "../assets/classicsneakers.jpg";
 import backpack from "../assets/backpack.jpg";
 import jacket from "../assets/jacket.jpg";
@@ -130,15 +131,7 @@ Total: ₦${totalPrice.toLocaleString()}`;
   );
 
   if (status === "loading") {
-    return (
-      <div id="shop" className="flex flex-col items-center px-6 py-20 text-center">
-        <div className="h-16 w-16 animate-spin rounded-full border-4 border-stone-200 border-t-amber-600"></div>
-
-        <h2 className="mt-5 text-lg font-medium text-gray-800">
-          Loading products...
-        </h2>
-      </div>
-    );
+    return <ClothLoader label="Preparing your collection" showSkeleton />;
   }
 
   if (status === "error") {
