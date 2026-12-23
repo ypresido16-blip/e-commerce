@@ -2,19 +2,21 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import {
-  ArrowLeft,
-  ArrowRight,
+  ChevronLeft,
   Eye,
   EyeOff,
   Lock,
   Mail,
+  ScanFace,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
-import tailorImg from "../assets/tailor.jpg";
 
 const serif = { fontFamily: "Cormorant Garamond, serif" };
+const iosSans = {
+  fontFamily:
+    '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif',
+};
 
 const AdminLogin = ({
   loginEmail,
@@ -29,59 +31,122 @@ const AdminLogin = ({
 }) => {
   const rootRef = useRef(null);
   const cardRef = useRef(null);
-  const glowRef = useRef(null);
-  const heroImgRef = useRef(null);
+  const islandRef = useRef(null);
+  const badgeRef = useRef(null);
+  const sheenRef = useRef(null);
+  const orb1Ref = useRef(null);
+  const orb2Ref = useRef(null);
+  const orb3Ref = useRef(null);
 
-  // Staggered GSAP entrance & ambient motion
+  // Visible iOS-style spring entrance + living frosted-glass wallpaper motion
   useEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      // 1. Living iOS wallpaper orbs drifting behind frosted glass
+      gsap.to(orb1Ref.current, {
+        x: 45,
+        y: 35,
+        scale: 1.15,
+        duration: 5.5,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+      gsap.to(orb2Ref.current, {
+        x: -50,
+        y: -30,
+        scale: 1.2,
+        duration: 6.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+      gsap.to(orb3Ref.current, {
+        x: 30,
+        y: -40,
+        scale: 1.1,
+        duration: 4.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
 
-      if (heroImgRef.current) {
-        tl.fromTo(
-          heroImgRef.current,
-          { scale: 1.1, opacity: 0.7 },
-          { scale: 1, opacity: 1, duration: 1.3 },
-          0
-        );
-      }
+      const tl = gsap.timeline({ delay: 0.12 });
 
+      // 2. Dynamic Island pill expands smoothly like iOS
       tl.fromTo(
-        ".admin-showcase-item",
-        { x: -24, opacity: 0 },
-        { x: 0, opacity: 1, duration: 0.7, stagger: 0.1 },
-        0.15
+        islandRef.current,
+        { scaleX: 0.45, scaleY: 0.75, opacity: 0, y: -18 },
+        {
+          scaleX: 1,
+          scaleY: 1,
+          opacity: 1,
+          y: 0,
+          duration: 0.7,
+          ease: "back.out(1.7)",
+        }
       );
 
+      // 3. Frosted glass sheet springs up into view
       tl.fromTo(
-        ".admin-login-stagger",
-        { y: 22, opacity: 0 },
+        cardRef.current,
+        { y: 56, scale: 0.92, opacity: 0 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.85,
+          ease: "back.out(1.35)",
+        },
+        "-=0.45"
+      );
+
+      // 4. Specular glass sheen sweeps across the iOS card
+      tl.fromTo(
+        sheenRef.current,
+        { xPercent: -130, opacity: 0.8 },
+        {
+          xPercent: 230,
+          opacity: 0,
+          duration: 1.15,
+          ease: "power2.inOut",
+        },
+        "-=0.4"
+      );
+
+      // 5. Avatar / Face ID badge pops in with spring
+      tl.fromTo(
+        badgeRef.current,
+        { scale: 0.5, opacity: 0, rotate: -12 },
+        {
+          scale: 1,
+          opacity: 1,
+          rotate: 0,
+          duration: 0.65,
+          ease: "back.out(2)",
+        },
+        "-=0.95"
+      );
+
+      // 6. Staggered iOS form rows
+      tl.fromTo(
+        ".ios-stagger",
+        { y: 20, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.65,
-          stagger: 0.08,
+          duration: 0.55,
+          stagger: 0.09,
+          ease: "power3.out",
           clearProps: "transform",
         },
-        0.1
+        "-=0.75"
       );
-
-      if (glowRef.current) {
-        gsap.to(glowRef.current, {
-          scale: 1.16,
-          opacity: 0.85,
-          duration: 3.6,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-        });
-      }
     }, rootRef);
 
     return () => ctx.revert();
   }, []);
 
-  // Subtle horizontal shake when an authentication error occurs
+  // Classic iOS passcode wrong-attempt horizontal shake
   useEffect(() => {
     if (!loginError || !cardRef.current) return;
 
@@ -90,11 +155,12 @@ const AdminLogin = ({
       { x: 0 },
       {
         keyframes: [
-          { x: -8, duration: 0.06 },
-          { x: 8, duration: 0.06 },
-          { x: -6, duration: 0.06 },
-          { x: 6, duration: 0.06 },
-          { x: -3, duration: 0.05 },
+          { x: -12, duration: 0.055 },
+          { x: 12, duration: 0.055 },
+          { x: -9, duration: 0.055 },
+          { x: 9, duration: 0.055 },
+          { x: -5, duration: 0.05 },
+          { x: 5, duration: 0.05 },
           { x: 0, duration: 0.05 },
         ],
         ease: "power2.out",
@@ -108,266 +174,186 @@ const AdminLogin = ({
   return (
     <div
       ref={rootRef}
-      className="relative min-h-screen overflow-hidden bg-[#08080A] text-[#F8EEDF] lg:grid lg:grid-cols-12"
+      style={iosSans}
+      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#070709] px-4 py-8 text-white"
     >
-      {/* Subtle architectural grid overlay */}
+      {/* Living iOS blurred wallpaper orbs */}
       <div
+        ref={orb1Ref}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
-          backgroundSize: "56px 56px",
-        }}
+        className="pointer-events-none absolute -left-20 top-[8%] h-80 w-80 rounded-full bg-gold/30 blur-[110px]"
+      />
+      <div
+        ref={orb2Ref}
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-16 bottom-[10%] h-96 w-96 rounded-full bg-[#F8EEDF]/15 blur-[130px]"
+      />
+      <div
+        ref={orb3Ref}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-600/20 blur-[120px]"
       />
 
-      {/* Ambient radial gold aura */}
+      {/* Top iOS Navigation + Dynamic Island Pill */}
+      <div className="relative z-10 mb-6 flex w-full max-w-[410px] items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-white/[0.08] py-1.5 pl-2 pr-3.5 text-[13px] font-medium text-[#F8EEDF] backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
+        >
+          <ChevronLeft size={16} strokeWidth={2.2} />
+          Store
+        </Link>
+
+        {/* Dynamic Island style status pill */}
+        <div
+          ref={islandRef}
+          className="flex items-center gap-2 rounded-full border border-white/15 bg-black/85 px-3.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+        >
+          <span className="h-2 w-2 animate-pulse rounded-full bg-gold shadow-[0_0_8px_#C9A227]" />
+          <span className="text-[11px] font-medium tracking-wide text-stone-200">
+            Althea Admin
+          </span>
+          <ScanFace size={13} className="text-gold" />
+        </div>
+      </div>
+
+      {/* Main iOS Frosted Glass Card */}
       <div
-        ref={glowRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[-10%] h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-gold/20 blur-[130px] lg:left-[72%] lg:top-[15%]"
-      />
-
-      {/* LEFT PANEL: Editorial Luxury Brand Showcase (Desktop) */}
-      <aside className="relative hidden overflow-hidden border-r border-white/[0.08] lg:col-span-6 lg:flex lg:flex-col lg:justify-between lg:p-12 xl:col-span-7 xl:p-16">
-        <img
-          ref={heroImgRef}
-          src={tailorImg}
-          alt="House of Althea atelier craftsmanship"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
-        />
-
-        {/* Deep obsidian & warm gold vignette */}
+        ref={cardRef}
+        className="relative z-10 w-full max-w-[410px] overflow-hidden rounded-[36px] border border-white/20 bg-[#1C1C1E]/70 p-7 shadow-[0_28px_80px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl sm:p-8"
+      >
+        {/* Specular glass light sweep */}
         <div
+          ref={sheenRef}
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-black/90 via-[#0C0B09]/75 to-black/95"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#08080A] via-transparent to-transparent"
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/15 to-transparent"
         />
 
-        {/* Top bar */}
-        <div className="admin-showcase-item relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img
-              src={hoaLogo}
-              alt="House of Althea"
-              className="h-10 w-10 rounded-full border border-gold/60 object-cover"
-            />
-            <div>
-              <p className="text-sm font-semibold tracking-wide text-[#F8EEDF]">
-                House of Althea
-              </p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold">
-                Atelier Command
-              </p>
-            </div>
-          </div>
-
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/50 px-3.5 py-1.5 text-[11px] font-medium text-stone-300 backdrop-blur-md">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-            Storefront Live
-          </span>
-        </div>
-
-        {/* Center editorial statement */}
-        <div className="relative z-10 my-auto max-w-xl py-12">
-          <div className="admin-showcase-item inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-gold">
-            <Sparkles size={12} />
-            Executive Portal
-          </div>
-
-          <h2
-            className="admin-showcase-item mt-5 text-5xl font-semibold leading-[1.06] tracking-tight text-[#F8EEDF] xl:text-6xl"
-            style={serif}
-          >
-            Curate the Collection with Precision.
-          </h2>
-
-          <p className="admin-showcase-item mt-4 max-w-md text-sm leading-relaxed text-stone-300/90">
-            Manage bespoke pieces, monitor catalog valuation, and oversee your
-            clientele from one unified workspace.
-          </p>
-
-          <div className="admin-showcase-item mt-8 flex flex-wrap gap-2.5">
-            {["Catalog Control", "Cloudinary Media", "Client Insights"].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-xs text-stone-200 backdrop-blur-md"
-                >
-                  {tag}
-                </span>
-              )
-            )}
-          </div>
-        </div>
-
-        {/* Bottom security strip */}
-        <div className="admin-showcase-item relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-xs text-stone-400">
-          <span className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-gold" />
-            Role-verified administrator access
-          </span>
-          <span className="font-mono text-[11px] text-stone-500">
-            HOA · ADMIN v2
-          </span>
-        </div>
-      </aside>
-
-      {/* RIGHT PANEL: Modern Glassmorphic Sign-In Form */}
-      <main className="relative z-10 flex min-h-screen flex-col justify-center px-4 py-10 sm:px-8 lg:col-span-6 lg:px-12 xl:col-span-5">
-        <div className="mx-auto w-full max-w-[430px]">
-          {/* Top navigation */}
-          <div className="admin-login-stagger mb-6 flex items-center justify-between">
-            <Link
-              to="/"
-              className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-stone-300 backdrop-blur-md transition hover:border-gold/40 hover:text-gold"
-            >
-              <ArrowLeft
-                size={14}
-                className="transition-transform group-hover:-translate-x-0.5"
+        {/* Brand Crest + Face ID Lock Badge */}
+        <div className="flex flex-col items-center text-center">
+          <div ref={badgeRef} className="relative">
+            <div className="rounded-full bg-gradient-to-b from-white/40 to-gold/50 p-[2px] shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
+              <img
+                src={hoaLogo}
+                alt="House of Althea"
+                className="h-[72px] w-[72px] rounded-full object-cover"
               />
-              Back to Store
-            </Link>
-
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-stone-500">
-              Admin Access
+            </div>
+            <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#1C1C1E] bg-gold text-black shadow-md">
+              <ShieldCheck size={14} strokeWidth={2.4} />
             </span>
           </div>
 
-          {/* Login Card */}
-          <div
-            ref={cardRef}
-            className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#121215]/90 p-7 shadow-[0_30px_90px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:p-9"
+          <h1
+            className="ios-stagger mt-4 text-[32px] font-semibold leading-tight tracking-tight text-[#F8EEDF]"
+            style={serif}
           >
-            {/* Subtle top gold accent hairline */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent"
-            />
+            House of Althea
+          </h1>
+          <p className="ios-stagger mt-1 text-[13px] text-stone-300/85">
+            Sign in with your administrator Apple-style passkey &amp; credentials
+          </p>
+        </div>
 
-            {/* Header */}
-            <div className="admin-login-stagger flex flex-col items-center text-center">
-              <div className="relative">
-                <div className="rounded-full bg-gradient-to-tr from-gold/70 via-gold/20 to-white/20 p-[2px]">
-                  <img
-                    src={hoaLogo}
-                    alt="House of Althea"
-                    className="h-16 w-16 rounded-full object-cover"
-                  />
-                </div>
-                <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#121215] bg-gold text-black shadow-md">
-                  <ShieldCheck size={12} strokeWidth={2.5} />
-                </span>
-              </div>
+        {/* Error Banner */}
+        {loginError && (
+          <div
+            role="alert"
+            className="mt-5 rounded-2xl border border-red-400/35 bg-red-500/15 px-4 py-3 text-center text-[13px] font-medium text-red-200 backdrop-blur-md"
+          >
+            {loginError}
+          </div>
+        )}
 
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.28em] text-gold">
-                Administration
-              </p>
-              <h1
-                className="mt-1 text-3xl font-semibold tracking-tight text-[#F8EEDF] sm:text-[34px]"
-                style={serif}
-              >
-                Welcome Back
-              </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-stone-400">
-                Sign in with your administrator credentials to manage products
-                and customers.
-              </p>
-            </div>
-
-            {loginError && (
-              <div
-                role="alert"
-                className="mt-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-200"
-              >
-                {loginError}
-              </div>
-            )}
-
-            <form onSubmit={onSubmit} className="mt-6 space-y-4">
-              <label className="admin-login-stagger block">
-                <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-stone-400">
+        {/* iOS Grouped Inset Form */}
+        <form onSubmit={onSubmit} className="mt-6 space-y-4">
+          <div className="ios-stagger overflow-hidden rounded-[20px] border border-white/15 bg-black/35 backdrop-blur-md">
+            {/* Email Row */}
+            <label className="group relative flex items-center border-b border-white/10 px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
+              <Mail
+                size={17}
+                className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
+              />
+              <div className="min-w-0 flex-1">
+                <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
                   Admin Email
                 </span>
-                <div className="group relative mt-1.5">
-                  <Mail
-                    size={16}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500 transition-colors group-focus-within:text-gold"
-                  />
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="admin@houseofalthea.com"
-                    className="w-full rounded-xl border border-white/10 bg-black/55 py-3 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-stone-600 focus:border-gold focus:bg-black/80 focus:ring-2 focus:ring-gold/20"
-                  />
-                </div>
-              </label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="admin@houseofalthea.com"
+                  className="mt-0.5 w-full bg-transparent text-[15px] text-white outline-none placeholder:text-stone-600"
+                />
+              </div>
+            </label>
 
-              <label className="admin-login-stagger block">
-                <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-stone-400">
+            {/* Password Row */}
+            <label className="group relative flex items-center px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
+              <Lock
+                size={17}
+                className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
+              />
+              <div className="min-w-0 flex-1">
+                <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
                   Password
                 </span>
-                <div className="group relative mt-1.5">
-                  <Lock
-                    size={16}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500 transition-colors group-focus-within:text-gold"
-                  />
-                  <input
-                    type={showLoginPassword ? "text" : "password"}
-                    required
-                    autoComplete="current-password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Enter admin password"
-                    className="w-full rounded-xl border border-white/10 bg-black/55 py-3 pl-10 pr-11 text-sm text-white outline-none transition placeholder:text-stone-600 focus:border-gold focus:bg-black/80 focus:ring-2 focus:ring-gold/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowLoginPassword((prev) => !prev)}
-                    aria-label={
-                      showLoginPassword ? "Hide password" : "Show password"
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-stone-500 transition hover:text-gold"
-                  >
-                    {showLoginPassword ? (
-                      <EyeOff size={16} />
-                    ) : (
-                      <Eye size={16} />
-                    )}
-                  </button>
-                </div>
-              </label>
-
+                <input
+                  type={showLoginPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                  className="mt-0.5 w-full bg-transparent pr-2 text-[15px] text-white outline-none placeholder:text-stone-600"
+                />
+              </div>
               <button
-                type="submit"
-                disabled={loginLoading}
-                className="admin-login-stagger group mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-gold py-3.5 text-sm font-semibold text-black shadow-[0_10px_30px_rgba(201,162,39,0.28)] transition hover:bg-[#d8b43b] active:scale-[0.99] disabled:opacity-60"
+                type="button"
+                onClick={() => setShowLoginPassword((prev) => !prev)}
+                aria-label={
+                  showLoginPassword ? "Hide password" : "Show password"
+                }
+                className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-stone-300 transition hover:bg-white/15 hover:text-gold active:scale-90"
               >
-                <span>
-                  {loginLoading ? "Verifying credentials..." : "Sign In to Dashboard"}
-                </span>
-                {!loginLoading && (
-                  <ArrowRight
-                    size={16}
-                    className="transition-transform group-hover:translate-x-0.5"
-                  />
-                )}
+                {showLoginPassword ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
-            </form>
-
-            <div className="admin-login-stagger mt-6 flex items-center justify-center gap-2 border-t border-white/[0.08] pt-5 text-[11px] text-stone-500">
-              <Lock size={12} className="text-gold/80" />
-              <span>Protected area · Authorized personnel only</span>
-            </div>
+            </label>
           </div>
-        </div>
-      </main>
+
+          {/* iOS Primary Pill Action */}
+          <button
+            type="submit"
+            disabled={loginLoading}
+            className="ios-stagger flex w-full items-center justify-center gap-2 rounded-[18px] bg-gold py-3.5 text-[15px] font-semibold text-black shadow-[0_12px_28px_rgba(201,162,39,0.32)] transition-all hover:bg-[#d8b43b] active:scale-[0.97] disabled:opacity-60"
+          >
+            {loginLoading ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                <span>Verifying...</span>
+              </>
+            ) : (
+              <>
+                <Lock size={15} strokeWidth={2.4} />
+                <span>Sign In</span>
+              </>
+            )}
+          </button>
+        </form>
+
+        {/* Footer */}
+        <p className="ios-stagger mt-6 text-center text-[11px] text-stone-400/80">
+          Protected by House of Althea · Authorized access only
+        </p>
+      </div>
+
+      {/* iOS Home Indicator Bar */}
+      <div
+        aria-hidden="true"
+        className="relative z-10 mt-6 h-1 w-32 rounded-full bg-white/25"
+      />
     </div>
   );
 };
