@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { Link } from "react-router-dom";
 import ProductCard from "./ProductCard";
 import ClothLoader from "./ClothLoader";
 import classicSneakers from "../assets/classicsneakers.jpg";
@@ -7,7 +8,7 @@ import jacket from "../assets/jacket.jpg";
 import sneakers from "../assets/sneakers.jpg";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -31,7 +32,7 @@ const ProductGrid = ({
   wishlist,
   toggleWishlist,
   shopLayout = false,
-  activeCategory = "All"
+  activeCategory = "All",
 }) => {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -61,28 +62,31 @@ const ProductGrid = ({
     loadProducts();
   }, [loadProducts]);
 
-  // Product scroll animation
+  // Subtle card entrance on scroll
   useEffect(() => {
     if (status !== "ready") return;
 
     const ctx = gsap.context(() => {
-      gsap.utils.toArray("section > *").forEach((card) => {
-        gsap.fromTo(
-          card,
-          { y: 35, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.8,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: card,
-              start: "top 90%",
-              toggleActions: "play none none none",
-            },
+      const cards = gsap.utils.toArray(".product-card");
+      if (cards.length === 0) return;
+
+      gsap.fromTo(
+        cards,
+        { y: 24, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          ease: "power3.out",
+          stagger: { each: 0.06, from: "start" },
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: gridRef.current,
+            start: "top 88%",
+            toggleActions: "play none none none",
           },
-        );
-      });
+        }
+      );
     }, gridRef);
 
     return () => ctx.revert();
@@ -136,22 +140,29 @@ Total: ₦${totalPrice.toLocaleString()}`;
 
   if (status === "error") {
     return (
-      <div id="shop" className="flex flex-col items-center px-3 py-10 text-center">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-red-500">
-          <X size={20} className="text-red-500" strokeWidth={2.5} />
+      <div
+        id="shop"
+        className="flex flex-col items-center bg-[#0B0B0B] px-4 py-14 text-center text-[#F8EEDF]"
+      >
+        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-red-500/50 bg-red-500/10">
+          <X size={20} className="text-red-400" strokeWidth={2.5} />
         </div>
 
-        <h2 className="mt-3 text-xl font-semibold text-gray-800">
+        <h2
+          className="mt-4 text-2xl font-semibold text-[#F8EEDF]"
+          style={{ fontFamily: "Cormorant Garamond, serif" }}
+        >
           Unable to load products
         </h2>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-1.5 text-sm text-stone-400">
           Something went wrong. Please try again.
         </p>
 
         <button
+          type="button"
           onClick={loadProducts}
-          className="mt-5 rounded-full bg-gold px-3 py-2 text-sm font-semibold text-black active:scale-95 transition"
+          className="mt-6 rounded-full bg-gold px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-black transition hover:bg-[#d8b43b] active:scale-95"
         >
           Try again
         </button>
@@ -160,28 +171,79 @@ Total: ₦${totalPrice.toLocaleString()}`;
   }
 
   return (
-    <div id="shop" ref={gridRef} className="bg-[#F8EEDF] py-3 md:py-6">
+    <div id="shop" ref={gridRef} className="bg-[#0B0B0B] py-6 text-[#F8EEDF] md:py-12">
       {sections.length === 0 && (
-        <p className="px-6 py-20 text-center text-gray-500">
-          {term ? `No products found for "${searchTerm}".` : activeCategory === "All" ? "No products yet." : `Nothing in ${activeCategory} yet.`}
-        </p>
+        <div className="px-6 py-20 text-center">
+          <p className="text-sm text-stone-400">
+            {term
+              ? `No products found for "${searchTerm}".`
+              : activeCategory === "All"
+                ? "No products yet."
+                : `Nothing in ${activeCategory} yet.`}
+          </p>
+        </div>
       )}
 
-
-      {/* shopLayout: one grid, 2 across on phones, 4 on desktop */}
-      <div className={shopLayout ? "grid grid-cols-2 gap-x-3 gap-y-5 px-3 md:grid-cols-4 md:px-8 [&_.product-card]:w-full" : ""}>
+      {/* shopLayout: single responsive grid, 2 columns on mobile, 3 on tablet, 4 on desktop */}
+      <div
+        className={
+          shopLayout
+            ? "grid grid-cols-2 gap-3 px-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 md:gap-5 md:px-8 [&_.product-card]:w-full"
+            : ""
+        }
+      >
         {sections.map(({ category, items }) => (
-          <div key={category} className={shopLayout ? "contents" : "px-3 pb-5 md:px-8 md:pb-10"}>
-            <div className={shopLayout ? "hidden" : "flex items-center gap-4 mb-3 md:mb-6"}>
-              <h2
-                className="text-xl md:text-3xl font-semibold"
-                style={{ fontFamily: "Cormorant Garamond, serif" }}
+          <div
+            key={category}
+            className={
+              shopLayout
+                ? "contents"
+                : "px-3 pb-8 last:pb-2 md:px-8 md:pb-14"
+            }
+          >
+            <div
+              className={
+                shopLayout
+                  ? "hidden"
+                  : "mb-4 flex items-end justify-between gap-4 border-b border-white/[0.08] pb-3 md:mb-6"
+              }
+            >
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gold">
+                  Collection
+                </p>
+                <div className="mt-0.5 flex items-baseline gap-2.5">
+                  <h2
+                    className="text-2xl font-semibold tracking-tight text-[#F8EEDF] md:text-4xl"
+                    style={{ fontFamily: "Cormorant Garamond, serif" }}
+                  >
+                    {category}
+                  </h2>
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-stone-400 tabular-nums">
+                    {items.length}
+                  </span>
+                </div>
+              </div>
+
+              <Link
+                to="/shop"
+                className="group inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-stone-300 transition hover:text-gold"
               >
-                {category}
-              </h2>
+                View all
+                <ArrowRight
+                  size={13}
+                  className="transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
             </div>
 
-            <section className={shopLayout ? "contents" : "flex gap-3 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4 md:gap-x-0.5 md:gap-y-8 md:overflow-visible"}>
+            <section
+              className={
+                shopLayout
+                  ? "contents"
+                  : "flex gap-3 overflow-x-auto pb-2 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 md:grid md:grid-cols-3 lg:grid-cols-4 md:gap-5 md:overflow-visible md:pb-0"
+              }
+            >
               {items.map((product) => (
                 <ProductCard
                   key={product._id}
@@ -196,6 +258,7 @@ Total: ₦${totalPrice.toLocaleString()}`;
                   onOrder={handleOrder}
                   isWishlisted={isWishlisted(product)}
                   toggleWishlist={toggleWishlist}
+                  showCategory={shopLayout}
                 />
               ))}
             </section>
