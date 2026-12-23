@@ -3,22 +3,29 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
   Eye,
   EyeOff,
   ExternalLink,
   ImagePlus,
   LayoutDashboard,
+  Layers,
   Lock,
   LogOut,
   Mail,
   Menu,
+  MessageCircle,
   Package,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import {
@@ -31,9 +38,52 @@ import {
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
 
 const CATEGORIES = ["Clothes", "Shoes", "Bags", "Others"];
+const CUSTOMERS_PER_PAGE = 8;
 const serif = { fontFamily: "Cormorant Garamond, serif" };
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString("en-NG")}`;
+
+const AVATAR_TONES = [
+  "bg-amber-100 text-amber-800",
+  "bg-emerald-100 text-emerald-800",
+  "bg-sky-100 text-sky-800",
+  "bg-rose-100 text-rose-800",
+  "bg-violet-100 text-violet-800",
+  "bg-stone-200 text-stone-700",
+];
+
+const getInitials = (name = "") => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "HA";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const getAvatarTone = (seed = "") => {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash + seed.charCodeAt(i) * (i + 1)) % AVATAR_TONES.length;
+  }
+  return AVATAR_TONES[hash];
+};
+
+const downloadCsv = (filename, headers, rows) => {
+  const escapeCell = (cell) => {
+    const str = String(cell ?? "");
+    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const csv = [
+    headers.map(escapeCell).join(","),
+    ...rows.map((row) => row.map(escapeCell).join(",")),
+  ].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
 
 const EMPTY_PRODUCT = {
   name: "",
@@ -64,6 +114,8 @@ const Admin = () => {
   const [dataLoading, setDataLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [customerFilter, setCustomerFilter] = useState("All");
+  const [customerPage, setCustomerPage] = useState(1);
 
   // Add product state
   const [product, setProduct] = useState(EMPTY_PRODUCT);
@@ -423,12 +475,81 @@ const Admin = () => {
     });
   }, [products, searchQuery, categoryFilter]);
 
+  const filteredCustomers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return customers.filter((c) => {
+      const matchesFilter =
+        customerFilter === "All" ||
+        (customerFilter === "Phone" && Boolean(c.phone?.trim())) ||
+        (customerFilter === "City" && Boolean(c.city?.trim()));
+      const matchesQuery =
+        !q ||
+        (c.name || "").toLowerCase().includes(q) ||
+        (c.email || "").toLowerCase().includes(q) ||
+        (c.phone || "").toLowerCase().includes(q) ||
+        (c.city || "").toLowerCase().includes(q);
+      return matchesFilter && matchesQuery;
+    });
+  }, [customers, searchQuery, customerFilter]);
+
+  const totalCustomerPages = Math.max(
+    1,
+    Math.ceil(filteredCustomers.length / CUSTOMERS_PER_PAGE)
+  );
+  const currentCustomerPage = Math.min(customerPage, totalCustomerPages);
+  const paginatedCustomers = useMemo(() => {
+    const start = (currentCustomerPage - 1) * CUSTOMERS_PER_PAGE;
+    return filteredCustomers.slice(start, start + CUSTOMERS_PER_PAGE);
+  }, [filteredCustomers, currentCustomerPage]);
+
+  const handleExportCustomers = () => {
+    downloadCsv(
+      "house-of-althea-customers.csv",
+      ["Name", "Email", "Phone", "Size", "City"],
+      filteredCustomers.map((c) => [c.name, c.email, c.phone || "", c.size || "", c.city || ""])
+    );
+    showMessage("Customer list exported as CSV");
+  };
+
+  const handleExportProducts = () => {
+    downloadCsv(
+      "house-of-althea-products.csv",
+      ["Name", "Category", "Price (NGN)", "Description"],
+      filteredProducts.map((p) => [p.name, p.category || "Others", p.price, p.description || ""])
+    );
+    showMessage("Product catalog exported as CSV");
+  };
+
   const navItems = [
     { id: "overview", label: "Overview", Icon: LayoutDashboard },
     { id: "products", label: "Products", Icon: Package, badge: products.length },
     { id: "add", label: "Add Product", Icon: Plus },
     { id: "customers", label: "Customers", Icon: Users, badge: computedStats.totalUsers },
   ];
+
+  const tabMeta = {
+    overview: {
+      title: "Overview",
+      subtitle: "Snapshot of your House of Althea catalog and customer accounts.",
+      badge: `${computedStats.totalProducts} items`,
+    },
+    products: {
+      title: "Products",
+      subtitle: "Manage pricing, categories, and availability across your storefront.",
+      badge: `${filteredProducts.length} shown`,
+    },
+    add: {
+      title: "Add Product",
+      subtitle: "Publish a new piece directly to your House of Althea collection.",
+      badge: null,
+    },
+    customers: {
+      title: "Customers",
+      subtitle: "Registered shoppers who have created a House of Althea account.",
+      badge: `${computedStats.totalUsers} total`,
+    },
+  };
+  const currentMeta = tabMeta[activeTab] || tabMeta.overview;
 
   // ---------- ADMIN LOGIN SCREEN ----------
   if (!adminToken) {
@@ -707,24 +828,23 @@ const Admin = () => {
 
       {/* SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#111111] px-5 py-6 text-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-stone-200/80 bg-white px-4 py-5 text-stone-800 transition-transform lg:static lg:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        {/* Brand */}
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2.5">
             <img
               src={hoaLogo}
               alt="House of Althea"
-              className="h-10 w-10 rounded-full border border-gold object-cover"
+              className="h-9 w-9 rounded-xl border border-gold/40 object-cover"
             />
-            <div>
-              <h1 className="text-lg font-semibold leading-tight text-[#F8EEDF]" style={serif}>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold text-stone-900">
                 House of Althea
               </h1>
-              <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-gold">
-                Admin Panel
-              </p>
+              <p className="text-[11px] text-stone-400">Admin Console</p>
             </div>
           </div>
 
@@ -732,159 +852,269 @@ const Admin = () => {
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation"
-            className="text-stone-400 hover:text-white lg:hidden"
+            className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 lg:hidden"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <nav className="mt-8 flex-1 space-y-1.5">
-          {navItems.map(({ id, label, Icon, badge }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setActiveTab(id);
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                  active
-                    ? "bg-gold text-black"
-                    : "text-stone-300 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                <Icon size={17} />
-                <span className="flex-1 text-left">{label}</span>
-                {typeof badge === "number" && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      active ? "bg-black/15 text-black" : "bg-white/10 text-stone-300"
+        {/* Store badge */}
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-stone-200/80 bg-[#FAF9F6] px-3 py-2">
+          <span className="text-xs font-medium text-stone-700">Althea Storefront</span>
+          <span className="h-2 w-2 rounded-full bg-emerald-500" title="Live" />
+        </div>
+
+        {/* Navigation */}
+        <nav className="mt-6 flex-1 space-y-6">
+          <div>
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">
+              Main
+            </p>
+            <div className="space-y-1">
+              {navItems.map(({ id, label, Icon, badge }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] transition ${
+                      active
+                        ? "bg-gold/12 font-semibold text-stone-900"
+                        : "font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900"
                     }`}
                   >
-                    {badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    <Icon
+                      size={16}
+                      className={active ? "text-gold-dark" : "text-stone-400"}
+                    />
+                    <span className="flex-1 text-left">{label}</span>
+                    {typeof badge === "number" && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+                          active
+                            ? "bg-gold text-black"
+                            : "bg-stone-100 text-stone-500"
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">
+              Channels
+            </p>
+            <div className="space-y-1">
+              <Link
+                to="/"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+              >
+                <ExternalLink size={16} className="text-stone-400" />
+                <span>Website Store</span>
+              </Link>
+              <a
+                href="https://wa.me/2348066131958"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+              >
+                <MessageCircle size={16} className="text-emerald-600" />
+                <span>WhatsApp Desk</span>
+              </a>
+            </div>
+          </div>
         </nav>
 
-        <div className="mt-auto space-y-2 border-t border-white/10 pt-5">
-          {adminUser && (
-            <div className="px-2 pb-2">
-              <p className="truncate text-xs font-medium text-[#F8EEDF]">
-                {adminUser.name || "Administrator"}
+        {/* Admin Account Footer */}
+        <div className="mt-auto border-t border-stone-200/80 pt-4">
+          <div className="flex items-center gap-2.5 rounded-xl bg-[#FAF9F6] p-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-[#F8EEDF]">
+              {getInitials(adminUser?.name || "Admin")}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-stone-900">
+                {adminUser?.name || "Administrator"}
               </p>
-              <p className="truncate text-[11px] text-stone-400">{adminUser.email}</p>
+              <p className="truncate text-[11px] text-stone-400">
+                {adminUser?.email || "Admin"}
+              </p>
             </div>
-          )}
-
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-stone-300 transition hover:bg-white/5 hover:text-gold"
-          >
-            <ExternalLink size={15} />
-            View Storefront
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => handleLogout("")}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-500/10"
-          >
-            <LogOut size={15} />
-            Sign Out
-          </button>
+            <button
+              type="button"
+              onClick={() => handleLogout("")}
+              aria-label="Sign out"
+              title="Sign out"
+              className="rounded-lg p-1.5 text-stone-400 transition hover:bg-red-50 hover:text-red-600"
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* MAIN CONTENT */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200/80 bg-white/95 px-4 py-4 backdrop-blur-sm sm:px-8">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 bg-white/95 px-4 py-3.5 backdrop-blur-sm sm:px-7">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation"
-              className="rounded-lg border border-stone-200 p-2 text-stone-700 hover:bg-stone-100 lg:hidden"
+              className="rounded-xl border border-stone-200 p-2 text-stone-700 hover:bg-stone-100 lg:hidden"
             >
               <Menu size={18} />
             </button>
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-stone-400">
-                Administration
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold tracking-tight text-stone-900 sm:text-xl">
+                  {currentMeta.title}
+                </h2>
+                {currentMeta.badge && (
+                  <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-semibold text-gold-dark tabular-nums">
+                    {currentMeta.badge}
+                  </span>
+                )}
+              </div>
+              <p className="hidden text-xs text-stone-500 sm:block">
+                {currentMeta.subtitle}
               </p>
-              <h2 className="text-xl font-medium text-stone-900" style={serif}>
-                {navItems.find((n) => n.id === activeTab)?.label || "Dashboard"}
-              </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className="relative hidden md:block">
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCustomerPage(1);
+                }}
+                placeholder={
+                  activeTab === "customers"
+                    ? "Search customers..."
+                    : "Search products..."
+                }
+                className="w-56 rounded-full border border-stone-200 bg-[#FAF9F6] py-2 pl-9 pr-4 text-xs text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-gold focus:bg-white lg:w-64"
+              />
+            </div>
+
             <button
               type="button"
-              onClick={() => setActiveTab("add")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-4 py-2 text-xs font-medium text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+              onClick={() => fetchDashboardData()}
+              disabled={dataLoading}
+              aria-label="Refresh dashboard"
+              title="Refresh data"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 transition hover:border-gold hover:text-stone-900 disabled:opacity-50"
             >
-              <Plus size={14} />
-              <span className="hidden sm:inline">Add Product</span>
+              <RefreshCw size={15} className={dataLoading ? "animate-spin" : ""} />
             </button>
+
+            <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-[#F8EEDF] sm:flex">
+              {getInitials(adminUser?.name || "Admin")}
+            </span>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-7">
           {/* OVERVIEW TAB */}
           {activeTab === "overview" && (
             <div className="space-y-6">
-              {/* Stat cards */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <div className="rounded-2xl border border-stone-200/80 bg-white p-5">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-400">
-                    Total Products
+              {/* 4 Relay-style KPI Cards */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-start justify-between">
+                    <p className="text-xs font-medium text-stone-500">
+                      Total customers
+                    </p>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-gold-dark">
+                      <Users size={16} />
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
+                    {computedStats.totalUsers.toLocaleString()}
                   </p>
-                  <p className="mt-2 text-3xl font-medium text-stone-900" style={serif}>
-                    {computedStats.totalProducts}
+                  <p className="mt-1.5 text-[11px] text-stone-400">
+                    Registered accounts
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-stone-200/80 bg-[#141414] p-5 text-white">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-gold">
-                    Catalog Value
+                <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-start justify-between">
+                    <p className="text-xs font-medium text-stone-500">
+                      Total products
+                    </p>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                      <Package size={16} />
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
+                    {computedStats.totalProducts.toLocaleString()}
                   </p>
-                  <p className="mt-2 text-2xl font-medium text-[#F8EEDF] sm:text-3xl" style={serif}>
+                  <p className="mt-1.5 text-[11px] text-stone-400">
+                    Active storefront listings
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-start justify-between">
+                    <p className="text-xs font-medium text-stone-500">
+                      Catalog value
+                    </p>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-stone-100 text-stone-700">
+                      <Wallet size={16} />
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
                     {formatNaira(computedStats.inventoryValue)}
                   </p>
+                  <p className="mt-1.5 text-[11px] text-stone-400">
+                    Combined retail price
+                  </p>
                 </div>
 
-                <div className="rounded-2xl border border-stone-200/80 bg-white p-5">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-400">
-                    Categories
-                  </p>
-                  <p className="mt-2 text-3xl font-medium text-stone-900" style={serif}>
+                <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-start justify-between">
+                    <p className="text-xs font-medium text-stone-500">
+                      Categories
+                    </p>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                      <Layers size={16} />
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
                     {Object.keys(computedStats.categoryCounts).length}
                   </p>
-                </div>
-
-                <div className="rounded-2xl border border-stone-200/80 bg-white p-5">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-400">
-                    Customers
-                  </p>
-                  <p className="mt-2 text-3xl font-medium text-stone-900" style={serif}>
-                    {computedStats.totalUsers}
+                  <p className="mt-1.5 text-[11px] text-stone-400">
+                    Collections represented
                   </p>
                 </div>
               </div>
 
               {/* Category breakdown + Recent products */}
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="rounded-2xl border border-stone-200/80 bg-white p-6">
-                  <h3 className="text-xl text-stone-900" style={serif}>
+              <div className="grid gap-5 lg:grid-cols-3">
+                <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <h3 className="text-sm font-semibold text-stone-900">
                     By Category
                   </h3>
-                  <div className="mt-4 space-y-3">
+                  <p className="mt-0.5 text-xs text-stone-400">
+                    Product distribution across collections
+                  </p>
+                  <div className="mt-5 space-y-4">
                     {CATEGORIES.map((cat) => {
                       const count = computedStats.categoryCounts[cat] || 0;
                       const pct =
@@ -893,9 +1123,11 @@ const Admin = () => {
                           : 0;
                       return (
                         <div key={cat}>
-                          <div className="flex justify-between text-xs font-medium text-stone-700">
-                            <span>{cat}</span>
-                            <span className="text-stone-400">{count}</span>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-stone-700">{cat}</span>
+                            <span className="tabular-nums text-stone-400">
+                              {count} ({pct}%)
+                            </span>
                           </div>
                           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-stone-100">
                             <div
@@ -909,22 +1141,27 @@ const Admin = () => {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-stone-200/80 bg-white p-6 lg:col-span-2">
+                <div className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] lg:col-span-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xl text-stone-900" style={serif}>
-                      Recent Products
-                    </h3>
+                    <div>
+                      <h3 className="text-sm font-semibold text-stone-900">
+                        Recent Products
+                      </h3>
+                      <p className="mt-0.5 text-xs text-stone-400">
+                        Latest additions to your store
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab("products")}
-                      className="text-xs font-medium text-gold-dark hover:underline"
+                      className="rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-gold hover:text-stone-900"
                     >
-                      View all →
+                      View all
                     </button>
                   </div>
 
                   {products.length === 0 ? (
-                    <p className="mt-6 text-sm text-stone-400">
+                    <p className="mt-8 text-center text-sm text-stone-400">
                       {dataLoading ? "Loading products..." : "No products added yet."}
                     </p>
                   ) : (
@@ -934,17 +1171,17 @@ const Admin = () => {
                           <img
                             src={item.image}
                             alt={item.name}
-                            className="h-12 w-12 rounded-xl object-cover"
+                            className="h-11 w-11 rounded-xl object-cover ring-1 ring-stone-200/70"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-stone-900">
                               {item.name}
                             </p>
-                            <p className="text-xs text-stone-400">
+                            <span className="mt-0.5 inline-flex rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600">
                               {item.category || "Others"}
-                            </p>
+                            </span>
                           </div>
-                          <p className="text-sm font-semibold text-stone-900">
+                          <p className="text-sm font-semibold tabular-nums text-stone-900">
                             {formatNaira(item.price)}
                           </p>
                         </div>
@@ -959,23 +1196,9 @@ const Admin = () => {
           {/* PRODUCTS TAB */}
           {activeTab === "products" && (
             <div className="space-y-5">
-              {/* Search & filter bar */}
-              <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative flex-1 sm:max-w-xs">
-                  <Search
-                    size={16}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"
-                  />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products..."
-                    className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-gold focus:bg-white"
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-2">
+              {/* Filter & action toolbar */}
+              <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {["All", ...CATEGORIES].map((cat) => (
                     <button
                       key={cat}
@@ -991,6 +1214,38 @@ const Admin = () => {
                     </button>
                   ))}
                 </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 md:hidden">
+                    <Search
+                      size={14}
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search..."
+                      className="w-full rounded-full border border-stone-200 bg-[#FAF9F6] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-gold"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportProducts}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50"
+                  >
+                    <Download size={13} />
+                    Export
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("add")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-black transition hover:bg-gold-dark"
+                  >
+                    <Plus size={14} />
+                    Add Product
+                  </button>
+                </div>
               </div>
 
               {filteredProducts.length === 0 ? (
@@ -1005,7 +1260,7 @@ const Admin = () => {
                   {filteredProducts.map((item) => (
                     <article
                       key={item._id}
-                      className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-xs transition hover:shadow-md"
+                      className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:shadow-md"
                     >
                       <div className="aspect-[4/3] w-full overflow-hidden bg-stone-100">
                         <img
@@ -1015,13 +1270,13 @@ const Admin = () => {
                         />
                       </div>
                       <div className="p-4">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-gold-dark">
+                        <span className="inline-flex rounded-full bg-gold/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold-dark">
                           {item.category || "Others"}
-                        </p>
-                        <h3 className="mt-1 truncate text-lg font-medium text-stone-900" style={serif}>
+                        </span>
+                        <h3 className="mt-2 truncate text-base font-semibold text-stone-900">
                           {item.name}
                         </h3>
-                        <p className="mt-0.5 text-sm font-semibold text-stone-700">
+                        <p className="mt-0.5 text-sm font-semibold tabular-nums text-stone-600">
                           {formatNaira(item.price)}
                         </p>
 
@@ -1029,7 +1284,7 @@ const Admin = () => {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-gold hover:text-stone-950"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-gold hover:text-stone-950"
                           >
                             <Pencil size={13} />
                             Edit
@@ -1053,9 +1308,9 @@ const Admin = () => {
 
           {/* ADD PRODUCT TAB */}
           {activeTab === "add" && (
-            <div className="rounded-2xl border border-stone-200/80 bg-white p-6 sm:p-8">
-              <div className="border-b border-stone-200 pb-5">
-                <h3 className="text-2xl text-stone-900" style={serif}>
+            <div className="rounded-2xl border border-stone-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-8">
+              <div className="border-b border-stone-200/80 pb-5">
+                <h3 className="text-lg font-semibold text-stone-900">
                   Publish New Product
                 </h3>
                 <p className="mt-1 text-xs text-stone-500">
@@ -1075,7 +1330,7 @@ const Admin = () => {
                         value={product.name}
                         onChange={handleProductChange}
                         placeholder="e.g. Classic Leather Sneakers"
-                        className="mt-1.5 w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm outline-none transition focus:border-gold"
+                        className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:bg-white"
                       />
                     </label>
 
@@ -1090,7 +1345,7 @@ const Admin = () => {
                           value={product.price}
                           onChange={handleProductChange}
                           placeholder="25000"
-                          className="mt-1.5 w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm outline-none transition focus:border-gold"
+                          className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:bg-white"
                         />
                       </label>
 
@@ -1101,7 +1356,7 @@ const Admin = () => {
                           required
                           value={product.category}
                           onChange={handleProductChange}
-                          className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-gold"
+                          className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:bg-white"
                         >
                           <option value="">Select category</option>
                           {CATEGORIES.map((c) => (
@@ -1121,7 +1376,7 @@ const Admin = () => {
                         value={product.description}
                         onChange={handleProductChange}
                         placeholder="Describe materials, fit, and craftsmanship..."
-                        className="mt-1.5 w-full resize-none rounded-xl border border-stone-300 px-4 py-2.5 text-sm outline-none transition focus:border-gold"
+                        className="mt-1.5 w-full resize-none rounded-xl border border-stone-200 bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:bg-white"
                       />
                     </label>
                   </div>
@@ -1130,7 +1385,7 @@ const Admin = () => {
                     <span className="block text-xs font-medium text-stone-700">
                       Product Image
                     </span>
-                    <div className="relative mt-1.5 flex min-h-[290px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 p-6 text-center transition hover:border-gold">
+                    <div className="relative mt-1.5 flex min-h-[290px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-200 bg-[#FAF9F6] p-6 text-center transition hover:border-gold">
                       {preview ? (
                         <img
                           src={preview}
@@ -1163,18 +1418,18 @@ const Admin = () => {
                   </div>
                 </div>
 
-                <div className="mt-8 flex flex-col justify-end gap-3 border-t border-stone-200 pt-6 sm:flex-row">
+                <div className="mt-8 flex flex-col justify-end gap-3 border-t border-stone-200/80 pt-6 sm:flex-row">
                   <button
                     type="button"
                     onClick={clearProductForm}
-                    className="rounded-full border border-stone-300 px-6 py-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100"
+                    className="rounded-full border border-stone-200 px-6 py-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100"
                   >
                     Clear Form
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-full bg-stone-900 px-8 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#F8EEDF] transition hover:bg-gold hover:text-black disabled:opacity-60"
+                    className="rounded-full bg-gold px-8 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-black transition hover:bg-gold-dark disabled:opacity-60"
                   >
                     {saving ? "Publishing..." : "Save Product"}
                   </button>
@@ -1183,53 +1438,190 @@ const Admin = () => {
             </div>
           )}
 
-          {/* CUSTOMERS TAB */}
+          {/* CUSTOMERS TAB (Relay-inspired table) */}
           {activeTab === "customers" && (
-            <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white">
-              <div className="border-b border-stone-200 px-6 py-5">
-                <h3 className="text-xl text-stone-900" style={serif}>
-                  Registered Customers
-                </h3>
-                <p className="mt-0.5 text-xs text-stone-500">
-                  Shoppers who have created a House of Althea account.
-                </p>
+            <div className="space-y-5">
+              {/* Filter & Export toolbar */}
+              <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: "All", label: "All" },
+                    { id: "Phone", label: "With Phone" },
+                    { id: "City", label: "With City" },
+                  ].map((filter) => (
+                    <button
+                      key={filter.id}
+                      type="button"
+                      onClick={() => {
+                        setCustomerFilter(filter.id);
+                        setCustomerPage(1);
+                      }}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                        customerFilter === filter.id
+                          ? "bg-stone-900 text-[#F8EEDF]"
+                          : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 md:hidden">
+                    <Search
+                      size={14}
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCustomerPage(1);
+                      }}
+                      placeholder="Search..."
+                      className="w-full rounded-full border border-stone-200 bg-[#FAF9F6] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-gold"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportCustomers}
+                    disabled={filteredCustomers.length === 0}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50 disabled:opacity-50"
+                  >
+                    <Download size={13} />
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("add")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-black transition hover:bg-gold-dark"
+                  >
+                    <Plus size={14} />
+                    Add Product
+                  </button>
+                </div>
               </div>
 
-              {customers.length === 0 ? (
-                <div className="p-10 text-center text-sm text-stone-400">
-                  No registered customers yet.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-stone-50 text-xs uppercase tracking-wider text-stone-400">
-                      <tr>
-                        <th className="px-6 py-3 font-medium">Name</th>
-                        <th className="px-6 py-3 font-medium">Email</th>
-                        <th className="px-6 py-3 font-medium">Phone</th>
-                        <th className="px-6 py-3 font-medium">Size / City</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100">
-                      {customers.map((customer) => (
-                        <tr key={customer.id} className="hover:bg-stone-50/60">
-                          <td className="px-6 py-3.5 font-medium text-stone-900">
-                            {customer.name}
-                          </td>
-                          <td className="px-6 py-3.5 text-stone-600">{customer.email}</td>
-                          <td className="px-6 py-3.5 text-stone-500">
-                            {customer.phone || "—"}
-                          </td>
-                          <td className="px-6 py-3.5 text-stone-500">
-                            {[customer.size, customer.city].filter(Boolean).join(" · ") ||
-                              "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                {paginatedCustomers.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <Users size={28} className="mx-auto text-stone-300" />
+                    <p className="mt-3 text-sm text-stone-400">
+                      {customers.length === 0
+                        ? "No registered customers yet."
+                        : "No customers match your filter."}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-stone-100 bg-[#FAF9F6] text-[11px] font-medium uppercase tracking-wider text-stone-400">
+                          <tr>
+                            <th className="px-5 py-3">Customer</th>
+                            <th className="px-5 py-3">Channel</th>
+                            <th className="px-5 py-3">Phone</th>
+                            <th className="px-5 py-3">City / Size</th>
+                            <th className="px-5 py-3">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100">
+                          {paginatedCustomers.map((customer) => {
+                            const hasPhone = Boolean(customer.phone?.trim());
+                            return (
+                              <tr
+                                key={customer.id}
+                                className="transition hover:bg-[#FAF9F6]/80"
+                              >
+                                <td className="px-5 py-3.5">
+                                  <div className="flex items-center gap-3">
+                                    <span
+                                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${getAvatarTone(
+                                        customer.email || customer.name
+                                      )}`}
+                                    >
+                                      {getInitials(customer.name)}
+                                    </span>
+                                    <div className="min-w-0">
+                                      <p className="truncate text-sm font-medium text-stone-900">
+                                        {customer.name}
+                                      </p>
+                                      <p className="truncate text-xs text-stone-400">
+                                        {customer.email}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-5 py-3.5 text-xs text-stone-600">
+                                  {hasPhone ? "WhatsApp" : "Website"}
+                                </td>
+                                <td className="px-5 py-3.5 text-xs tabular-nums text-stone-600">
+                                  {customer.phone || "—"}
+                                </td>
+                                <td className="px-5 py-3.5 text-xs text-stone-600">
+                                  {[customer.city, customer.size]
+                                    .filter(Boolean)
+                                    .join(" · ") || "—"}
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                                    Active
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination Footer */}
+                    <div className="flex items-center justify-between border-t border-stone-100 px-5 py-3.5 text-xs text-stone-500">
+                      <span className="tabular-nums">
+                        Showing{" "}
+                        {(currentCustomerPage - 1) * CUSTOMERS_PER_PAGE + 1}–
+                        {Math.min(
+                          currentCustomerPage * CUSTOMERS_PER_PAGE,
+                          filteredCustomers.length
+                        )}{" "}
+                        of {filteredCustomers.length} customers
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomerPage((p) => Math.max(1, p - 1))
+                          }
+                          disabled={currentCustomerPage <= 1}
+                          aria-label="Previous page"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100 disabled:opacity-40"
+                        >
+                          <ChevronLeft size={14} />
+                        </button>
+                        <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-stone-900 px-2 text-[11px] font-semibold text-[#F8EEDF] tabular-nums">
+                          {currentCustomerPage}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomerPage((p) =>
+                              Math.min(totalCustomerPages, p + 1)
+                            )
+                          }
+                          disabled={currentCustomerPage >= totalCustomerPages}
+                          aria-label="Next page"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100 disabled:opacity-40"
+                        >
+                          <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </main>
