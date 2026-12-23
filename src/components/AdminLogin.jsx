@@ -348,12 +348,6 @@ const AdminLogin = ({
           Protected by House of Althea · Authorized access only
         </p>
       </div>
-
-      {/* iOS Home Indicator Bar */}
-      <div
-        aria-hidden="true"
-        className="relative z-10 mt-6 h-1 w-32 rounded-full bg-white/25"
-      />
     </div>
   );
 };
