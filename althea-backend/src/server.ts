@@ -9,6 +9,7 @@ import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import multer from "multer";
+import nodemailer from "nodemailer";
 
 import { v2 as cloudinary } from "cloudinary";
 import type { UploadApiResponse } from "cloudinary";
@@ -173,14 +174,12 @@ const sendResetCodeEmail = async ({
   code: string;
   role: UserRole;
 }): Promise<void> => {
-  const apiKey = (process.env.RESEND_API_KEY || "").trim();
-  const from = (
-    process.env.EMAIL_FROM || "House of Althea <onboarding@resend.dev>"
-  ).trim();
+  const gmailUser = (process.env.GMAIL_USER || "").trim();
+  const gmailPass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
 
-  if (!apiKey) {
+  if (!gmailUser || !gmailPass) {
     throw new Error(
-      "Email service is not configured. Set RESEND_API_KEY in your backend environment."
+      "Gmail service is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in your backend environment."
     );
   }
 
@@ -201,26 +200,21 @@ const sendResetCodeEmail = async ({
     </div>
   `;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: gmailUser,
+      pass: gmailPass,
     },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject: `House of Althea ${label} Verification Code: ${code}`,
-      html,
-      text: `Your House of Althea ${label} password reset code is: ${code}\n\nThis code expires in 15 minutes.`,
-    }),
   });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    console.error("Resend email error:", res.status, errText);
-    throw new Error("Could not send verification email right now.");
-  }
+  await transporter.sendMail({
+    from: `House of Althea <${gmailUser}>`,
+    to,
+    subject: `House of Althea ${label} Verification Code: ${code}`,
+    html,
+    text: `Your House of Althea ${label} password reset code is: ${code}\n\nThis code expires in 15 minutes.`,
+  });
 };
 
 const signToken = (payload: Omit<TokenPayload, "exp">): string => {
@@ -684,7 +678,7 @@ const handleForgotPassword = async (
   } catch (error) {
     console.error("Forgot password error:", error);
     const msg =
-      error instanceof Error && error.message.includes("RESEND_API_KEY")
+      error instanceof Error && error.message.includes("GMAIL_USER")
         ? error.message
         : "Could not send verification code. Please try again.";
     return res.status(500).json({ message: msg });
