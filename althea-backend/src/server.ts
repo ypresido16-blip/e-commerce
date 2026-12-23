@@ -83,6 +83,22 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required").max(128),
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
+});
+
+const resetPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Please enter the 6-digit verification code"),
+  newPassword: z
+    .string()
+    .min(6, "New password must be at least 6 characters")
+    .max(128),
+});
+
 const updateProfileSchema = z.object({
   name: z.string().trim().min(1, "Name cannot be empty").max(120).optional(),
   phone: z.string().trim().max(40).optional(),
@@ -139,6 +155,72 @@ const safeEqualString = (a: string, b: string): boolean => {
   const bufB = Buffer.from(b);
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
+};
+
+const hashResetCode = (email: string, role: UserRole, code: string): string => {
+  return crypto
+    .createHmac("sha256", AUTH_SECRET)
+    .update(`${role}:${email}:${code}`)
+    .digest("hex");
+};
+
+const sendResetCodeEmail = async ({
+  to,
+  code,
+  role,
+}: {
+  to: string;
+  code: string;
+  role: UserRole;
+}): Promise<void> => {
+  const apiKey = (process.env.RESEND_API_KEY || "").trim();
+  const from = (
+    process.env.EMAIL_FROM || "House of Althea <onboarding@resend.dev>"
+  ).trim();
+
+  if (!apiKey) {
+    throw new Error(
+      "Email service is not configured. Set RESEND_API_KEY in your backend environment."
+    );
+  }
+
+  const label = role === "admin" ? "Admin Portal" : "Account";
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0B0B0B; color: #F8EEDF; padding: 32px 24px; border-radius: 16px; max-width: 480px; margin: 0 auto;">
+      <p style="font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #C9A227; margin: 0 0 8px;">House of Althea · ${label}</p>
+      <h1 style="font-size: 24px; font-weight: 600; margin: 0 0 12px; color: #F8EEDF;">Password Reset Code</h1>
+      <p style="font-size: 14px; line-height: 1.6; color: #D6D3CD; margin: 0 0 24px;">
+        Use the 6-digit verification code below to reset your password. This code expires in 15 minutes.
+      </p>
+      <div style="background: #161618; border: 1px solid rgba(201,162,39,0.45); border-radius: 14px; padding: 18px; text-align: center; margin-bottom: 24px;">
+        <span style="font-size: 32px; font-weight: 700; letter-spacing: 0.28em; color: #C9A227;">${code}</span>
+      </div>
+      <p style="font-size: 12px; color: #8C8881; margin: 0;">
+        If you didn't request this reset, you can safely ignore this email.
+      </p>
+    </div>
+  `;
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: `House of Althea ${label} Verification Code: ${code}`,
+      html,
+      text: `Your House of Althea ${label} password reset code is: ${code}\n\nThis code expires in 15 minutes.`,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("Resend email error:", res.status, errText);
+    throw new Error("Could not send verification email right now.");
+  }
 };
 
 const signToken = (payload: Omit<TokenPayload, "exp">): string => {
@@ -301,6 +383,41 @@ const userSchema = new mongoose.Schema(
 
 const User = mongoose.model("User", userSchema);
 
+// Password reset code schema (auto-expires via TTL index)
+const passwordResetSchema = new mongoose.Schema(
+  {
+    email: {
+      type: String,
+      required: true,
+      lowercase: true,
+      trim: true,
+    },
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      required: true,
+    },
+    codeHash: {
+      type: String,
+      required: true,
+    },
+    attempts: {
+      type: Number,
+      default: 0,
+    },
+    expiresAt: {
+      type: Date,
+      required: true,
+      index: { expires: 0 },
+    },
+  },
+  { timestamps: true }
+);
+
+passwordResetSchema.index({ email: 1, role: 1 }, { unique: true });
+
+const PasswordReset = mongoose.model("PasswordReset", passwordResetSchema);
+
 const sanitizeUser = (user: {
   _id: unknown;
   name: string;
@@ -451,7 +568,30 @@ app.post("/api/auth/admin/login", async (req, res) => {
 
     const { email, password } = parsed.data;
 
-    // Check env-configured admin credentials first
+    // 1. Check MongoDB admin user first (takes precedence after password reset)
+    const adminUser = await User.findOne({ email, role: "admin" });
+    if (adminUser) {
+      if (await verifyPassword(password, adminUser.passwordHash)) {
+        const token = signToken({
+          sub: String(adminUser._id),
+          email: adminUser.email,
+          name: adminUser.name,
+          role: "admin",
+        });
+
+        return res.status(200).json({
+          message: "Admin signed in successfully",
+          token,
+          user: sanitizeUser(adminUser),
+        });
+      }
+
+      return res.status(401).json({
+        message: "Invalid admin credentials",
+      });
+    }
+
+    // 2. Fall back to env-configured admin credentials
     const envAdminEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
     const envAdminPassword = process.env.ADMIN_PASSWORD || "";
 
@@ -479,23 +619,6 @@ app.post("/api/auth/admin/login", async (req, res) => {
       }
     }
 
-    // Also allow MongoDB users with role === "admin"
-    const adminUser = await User.findOne({ email, role: "admin" });
-    if (adminUser && (await verifyPassword(password, adminUser.passwordHash))) {
-      const token = signToken({
-        sub: String(adminUser._id),
-        email: adminUser.email,
-        name: adminUser.name,
-        role: "admin",
-      });
-
-      return res.status(200).json({
-        message: "Admin signed in successfully",
-        token,
-        user: sanitizeUser(adminUser),
-      });
-    }
-
     if (!envAdminEmail || !envAdminPassword) {
       return res.status(503).json({
         message:
@@ -511,6 +634,152 @@ app.post("/api/auth/admin/login", async (req, res) => {
     return res.status(500).json({ message: "Failed to sign in as admin" });
   }
 });
+
+// Shared handler to issue a 6-digit password reset code
+const handleForgotPassword = async (
+  req: Request,
+  res: Response,
+  role: UserRole
+) => {
+  try {
+    const parsed = forgotPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: formatZodError(parsed.error),
+      });
+    }
+
+    const { email } = parsed.data;
+    const envAdminEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+
+    const accountExists =
+      role === "admin"
+        ? Boolean(await User.exists({ email, role: "admin" })) ||
+          (Boolean(envAdminEmail) && safeEqualString(email, envAdminEmail))
+        : Boolean(await User.exists({ email }));
+
+    if (!accountExists) {
+      return res.status(200).json({
+        message:
+          "If an account exists for that email, a 6-digit verification code has been sent.",
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = hashResetCode(email, role, code);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await PasswordReset.findOneAndUpdate(
+      { email, role },
+      { codeHash, expiresAt, attempts: 0 },
+      { upsert: true, new: true }
+    );
+
+    await sendResetCodeEmail({ to: email, code, role });
+
+    return res.status(200).json({
+      message:
+        "If an account exists for that email, a 6-digit verification code has been sent.",
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    const msg =
+      error instanceof Error && error.message.includes("RESEND_API_KEY")
+        ? error.message
+        : "Could not send verification code. Please try again.";
+    return res.status(500).json({ message: msg });
+  }
+};
+
+// Shared handler to verify 6-digit code and set a new password
+const handleResetPassword = async (
+  req: Request,
+  res: Response,
+  role: UserRole
+) => {
+  try {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: formatZodError(parsed.error),
+      });
+    }
+
+    const { email, code, newPassword } = parsed.data;
+    const record = await PasswordReset.findOne({ email, role });
+
+    if (!record || record.expiresAt.getTime() < Date.now()) {
+      return res.status(400).json({
+        message: "Verification code is invalid or has expired.",
+      });
+    }
+
+    if (record.attempts >= 5) {
+      await PasswordReset.deleteOne({ _id: record._id });
+      return res.status(429).json({
+        message: "Too many incorrect attempts. Please request a new code.",
+      });
+    }
+
+    const expectedHash = hashResetCode(email, role, code);
+    if (!safeEqualString(record.codeHash, expectedHash)) {
+      record.attempts += 1;
+      await record.save();
+      return res.status(400).json({
+        message: "Incorrect verification code.",
+      });
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+
+    if (role === "admin") {
+      const existingAdmin = await User.findOne({ email });
+      if (existingAdmin) {
+        existingAdmin.passwordHash = passwordHash;
+        existingAdmin.role = "admin";
+        await existingAdmin.save();
+      } else {
+        await User.create({
+          name: "Administrator",
+          email,
+          passwordHash,
+          role: "admin",
+        });
+      }
+    } else {
+      const updated = await User.findOneAndUpdate(
+        { email },
+        { passwordHash },
+        { new: true }
+      );
+      if (!updated) {
+        return res.status(404).json({ message: "Account not found." });
+      }
+    }
+
+    await PasswordReset.deleteOne({ _id: record._id });
+
+    return res.status(200).json({
+      message: "Password updated successfully. You can now sign in.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error);
+    return res.status(500).json({ message: "Failed to reset password" });
+  }
+};
+
+app.post("/api/auth/forgot-password", (req, res) =>
+  handleForgotPassword(req, res, "user")
+);
+app.post("/api/auth/reset-password", (req, res) =>
+  handleResetPassword(req, res, "user")
+);
+app.post("/api/auth/admin/forgot-password", (req, res) =>
+  handleForgotPassword(req, res, "admin")
+);
+app.post("/api/auth/admin/reset-password", (req, res) =>
+  handleResetPassword(req, res, "admin")
+);
 
 app.get("/api/auth/me", requireAuth, async (req: AuthRequest, res) => {
   try {

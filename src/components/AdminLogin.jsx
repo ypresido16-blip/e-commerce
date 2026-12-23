@@ -1,15 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import {
+  ArrowLeft,
+  CheckCircle2,
   ChevronLeft,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   Mail,
   ScanFace,
   ShieldCheck,
 } from "lucide-react";
+import { API_URL } from "../lib/auth";
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
 
 const serif = { fontFamily: "Cormorant Garamond, serif" };
@@ -31,6 +35,7 @@ const AdminLogin = ({
 }) => {
   const rootRef = useRef(null);
   const cardRef = useRef(null);
+  const panelRef = useRef(null);
   const islandRef = useRef(null);
   const badgeRef = useRef(null);
   const sheenRef = useRef(null);
@@ -38,10 +43,27 @@ const AdminLogin = ({
   const orb2Ref = useRef(null);
   const orb3Ref = useRef(null);
 
+  // Forgot / Reset Password flow state
+  const [mode, setMode] = useState("login"); // login | forgot | reset
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState("");
+  const [resetNotice, setResetNotice] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  // Resend cooldown timer
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
   // Visible iOS-style spring entrance + living frosted-glass wallpaper motion
   useEffect(() => {
     const ctx = gsap.context(() => {
-      // 1. Living iOS wallpaper orbs drifting behind frosted glass
       gsap.to(orb1Ref.current, {
         x: 45,
         y: 35,
@@ -72,7 +94,6 @@ const AdminLogin = ({
 
       const tl = gsap.timeline({ delay: 0.12 });
 
-      // 2. Dynamic Island pill expands smoothly like iOS
       tl.fromTo(
         islandRef.current,
         { scaleX: 0.45, scaleY: 0.75, opacity: 0, y: -18 },
@@ -86,7 +107,6 @@ const AdminLogin = ({
         }
       );
 
-      // 3. Frosted glass sheet springs up into view
       tl.fromTo(
         cardRef.current,
         { y: 56, scale: 0.92, opacity: 0 },
@@ -100,7 +120,6 @@ const AdminLogin = ({
         "-=0.45"
       );
 
-      // 4. Specular glass sheen sweeps across the iOS card
       tl.fromTo(
         sheenRef.current,
         { xPercent: -130, opacity: 0.8 },
@@ -113,7 +132,6 @@ const AdminLogin = ({
         "-=0.4"
       );
 
-      // 5. Avatar / Face ID badge pops in with spring
       tl.fromTo(
         badgeRef.current,
         { scale: 0.5, opacity: 0, rotate: -12 },
@@ -127,7 +145,6 @@ const AdminLogin = ({
         "-=0.95"
       );
 
-      // 6. Staggered iOS form rows
       tl.fromTo(
         ".ios-stagger",
         { y: 20, opacity: 0 },
@@ -146,9 +163,21 @@ const AdminLogin = ({
     return () => ctx.revert();
   }, []);
 
-  // Classic iOS passcode wrong-attempt horizontal shake
+  // Smooth GSAP step transition when switching between login / forgot / reset
   useEffect(() => {
-    if (!loginError || !cardRef.current) return;
+    if (!panelRef.current) return;
+    const tween = gsap.fromTo(
+      panelRef.current,
+      { y: 14, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.35, ease: "power3.out", clearProps: "transform" }
+    );
+    return () => tween.kill();
+  }, [mode]);
+
+  // Classic iOS passcode wrong-attempt horizontal shake
+  const activeError = mode === "login" ? loginError : resetError;
+  useEffect(() => {
+    if (!activeError || !cardRef.current) return;
 
     const tween = gsap.fromTo(
       cardRef.current,
@@ -169,7 +198,79 @@ const AdminLogin = ({
     );
 
     return () => tween.kill();
-  }, [loginError]);
+  }, [activeError]);
+
+  const openForgot = () => {
+    setResetEmail(loginEmail || "");
+    setResetError("");
+    setResetNotice("");
+    setMode("forgot");
+  };
+
+  const handleSendCode = async (e) => {
+    if (e) e.preventDefault();
+    setResetError("");
+    setResetNotice("");
+
+    try {
+      setResetLoading(true);
+      const res = await fetch(`${API_URL}/api/auth/admin/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Could not send verification code.");
+      }
+
+      setCooldown(60);
+      setResetNotice(
+        data.message || "A 6-digit verification code has been sent to your email."
+      );
+      setMode("reset");
+    } catch (err) {
+      setResetError(err.message || "Unable to send verification code.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setResetError("");
+    setResetNotice("");
+
+    try {
+      setResetLoading(true);
+      const res = await fetch(`${API_URL}/api/auth/admin/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: resetEmail.trim(),
+          code: resetCode.trim(),
+          newPassword,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Could not reset password.");
+      }
+
+      setLoginEmail(resetEmail.trim());
+      setLoginPassword("");
+      setResetCode("");
+      setNewPassword("");
+      setResetNotice(data.message || "Password updated. You can now sign in.");
+      setMode("login");
+    } catch (err) {
+      setResetError(err.message || "Unable to reset password.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   return (
     <div
@@ -229,7 +330,7 @@ const AdminLogin = ({
           className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/15 to-transparent"
         />
 
-        {/* Brand Crest + Face ID Lock Badge */}
+        {/* Brand Crest + Shield Badge */}
         <div className="flex flex-col items-center text-center">
           <div ref={badgeRef} className="relative">
             <div className="rounded-full bg-gradient-to-b from-white/40 to-gold/50 p-[2px] shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
@@ -248,100 +349,286 @@ const AdminLogin = ({
             className="ios-stagger mt-4 text-[32px] font-semibold leading-tight tracking-tight text-[#F8EEDF]"
             style={serif}
           >
-            House of Althea
+            {mode === "login"
+              ? "House of Althea"
+              : mode === "forgot"
+                ? "Reset Password"
+                : "Enter Verification Code"}
           </h1>
           <p className="ios-stagger mt-1 text-[13px] text-stone-300/85">
-            Sign in with your administrator Apple-style passkey &amp; credentials
+            {mode === "login"
+              ? "Sign in with your administrator credentials"
+              : mode === "forgot"
+                ? "We'll send a 6-digit verification code to your admin email"
+                : `Check ${resetEmail} for your 6-digit code`}
           </p>
         </div>
 
+        {/* Success Notice */}
+        {resetNotice && (
+          <div
+            role="status"
+            className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-center text-[13px] font-medium text-emerald-200 backdrop-blur-md"
+          >
+            <CheckCircle2 size={16} className="shrink-0" />
+            <span>{resetNotice}</span>
+          </div>
+        )}
+
         {/* Error Banner */}
-        {loginError && (
+        {activeError && (
           <div
             role="alert"
             className="mt-5 rounded-2xl border border-red-400/35 bg-red-500/15 px-4 py-3 text-center text-[13px] font-medium text-red-200 backdrop-blur-md"
           >
-            {loginError}
+            {activeError}
           </div>
         )}
 
-        {/* iOS Grouped Inset Form */}
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
-          <div className="ios-stagger overflow-hidden rounded-[20px] border border-white/15 bg-black/35 backdrop-blur-md">
-            {/* Email Row */}
-            <label className="group relative flex items-center border-b border-white/10 px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
-              <Mail
-                size={17}
-                className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
-              />
-              <div className="min-w-0 flex-1">
-                <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
-                  Admin Email
-                </span>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="admin@houseofalthea.com"
-                  className="mt-0.5 w-full bg-transparent text-[15px] text-white outline-none placeholder:text-stone-600"
-                />
-              </div>
-            </label>
+        <div ref={panelRef}>
+          {mode === "login" && (
+            <form onSubmit={onSubmit} className="mt-6 space-y-4">
+              <div className="ios-stagger overflow-hidden rounded-[20px] border border-white/15 bg-black/35 backdrop-blur-md">
+                {/* Email Row */}
+                <label className="group relative flex items-center border-b border-white/10 px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
+                  <Mail
+                    size={17}
+                    className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
+                      Admin Email
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="admin@houseofalthea.com"
+                      className="mt-0.5 w-full bg-transparent text-[15px] text-white outline-none placeholder:text-stone-600"
+                    />
+                  </div>
+                </label>
 
-            {/* Password Row */}
-            <label className="group relative flex items-center px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
-              <Lock
-                size={17}
-                className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
-              />
-              <div className="min-w-0 flex-1">
-                <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
-                  Password
-                </span>
-                <input
-                  type={showLoginPassword ? "text" : "password"}
-                  required
-                  autoComplete="current-password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Enter admin password"
-                  className="mt-0.5 w-full bg-transparent pr-2 text-[15px] text-white outline-none placeholder:text-stone-600"
-                />
+                {/* Password Row */}
+                <label className="group relative flex items-center px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
+                  <Lock
+                    size={17}
+                    className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
+                      Password
+                    </span>
+                    <input
+                      type={showLoginPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Enter admin password"
+                      className="mt-0.5 w-full bg-transparent pr-2 text-[15px] text-white outline-none placeholder:text-stone-600"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={
+                      showLoginPassword ? "Hide password" : "Show password"
+                    }
+                    className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-stone-300 transition hover:bg-white/15 hover:text-gold active:scale-90"
+                  >
+                    {showLoginPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </label>
               </div>
+
+              <div className="ios-stagger flex justify-end">
+                <button
+                  type="button"
+                  onClick={openForgot}
+                  className="text-[12px] font-medium text-gold transition hover:text-[#e2be4b]"
+                >
+                  Forgot password?
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loginLoading}
+                className="ios-stagger flex w-full items-center justify-center gap-2 rounded-[18px] bg-gold py-3.5 text-[15px] font-semibold text-black shadow-[0_12px_28px_rgba(201,162,39,0.32)] transition-all hover:bg-[#d8b43b] active:scale-[0.97] disabled:opacity-60"
+              >
+                {loginLoading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                    <span>Verifying...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock size={15} strokeWidth={2.4} />
+                    <span>Sign In</span>
+                  </>
+                )}
+              </button>
+            </form>
+          )}
+
+          {mode === "forgot" && (
+            <form onSubmit={handleSendCode} className="mt-6 space-y-4">
+              <div className="overflow-hidden rounded-[20px] border border-white/15 bg-black/35 backdrop-blur-md">
+                <label className="group relative flex items-center px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
+                  <Mail
+                    size={17}
+                    className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
+                      Admin Email
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      placeholder="admin@houseofalthea.com"
+                      className="mt-0.5 w-full bg-transparent text-[15px] text-white outline-none placeholder:text-stone-600"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={resetLoading}
+                className="flex w-full items-center justify-center gap-2 rounded-[18px] bg-gold py-3.5 text-[15px] font-semibold text-black shadow-[0_12px_28px_rgba(201,162,39,0.32)] transition-all hover:bg-[#d8b43b] active:scale-[0.97] disabled:opacity-60"
+              >
+                {resetLoading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                    <span>Sending Code...</span>
+                  </>
+                ) : (
+                  <span>Send Verification Code</span>
+                )}
+              </button>
+
               <button
                 type="button"
-                onClick={() => setShowLoginPassword((prev) => !prev)}
-                aria-label={
-                  showLoginPassword ? "Hide password" : "Show password"
-                }
-                className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-stone-300 transition hover:bg-white/15 hover:text-gold active:scale-90"
+                onClick={() => {
+                  setResetError("");
+                  setMode("login");
+                }}
+                className="flex w-full items-center justify-center gap-1.5 py-1 text-[13px] text-stone-400 transition hover:text-white"
               >
-                {showLoginPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                <ArrowLeft size={14} />
+                Back to Sign In
               </button>
-            </label>
-          </div>
+            </form>
+          )}
 
-          {/* iOS Primary Pill Action */}
-          <button
-            type="submit"
-            disabled={loginLoading}
-            className="ios-stagger flex w-full items-center justify-center gap-2 rounded-[18px] bg-gold py-3.5 text-[15px] font-semibold text-black shadow-[0_12px_28px_rgba(201,162,39,0.32)] transition-all hover:bg-[#d8b43b] active:scale-[0.97] disabled:opacity-60"
-          >
-            {loginLoading ? (
-              <>
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
-                <span>Verifying...</span>
-              </>
-            ) : (
-              <>
-                <Lock size={15} strokeWidth={2.4} />
-                <span>Sign In</span>
-              </>
-            )}
-          </button>
-        </form>
+          {mode === "reset" && (
+            <form onSubmit={handleResetPassword} className="mt-6 space-y-4">
+              <div className="overflow-hidden rounded-[20px] border border-white/15 bg-black/35 backdrop-blur-md">
+                {/* 6-digit Code */}
+                <label className="group relative flex items-center border-b border-white/10 px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
+                  <KeyRound
+                    size={17}
+                    className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
+                      6-Digit Code
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="\d{6}"
+                      maxLength={6}
+                      required
+                      value={resetCode}
+                      onChange={(e) =>
+                        setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                      }
+                      placeholder="123456"
+                      className="mt-0.5 w-full bg-transparent font-mono text-[17px] tracking-[0.25em] text-white outline-none placeholder:tracking-normal placeholder:text-stone-600"
+                    />
+                  </div>
+                </label>
+
+                {/* New Password */}
+                <label className="group relative flex items-center px-4 py-3.5 transition-colors focus-within:bg-white/[0.05]">
+                  <Lock
+                    size={17}
+                    className="mr-3 shrink-0 text-stone-400 transition-colors group-focus-within:text-gold"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-stone-400">
+                      New Password
+                    </span>
+                    <input
+                      type={showNewPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className="mt-0.5 w-full bg-transparent pr-2 text-[15px] text-white outline-none placeholder:text-stone-600"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    aria-label={
+                      showNewPassword ? "Hide password" : "Show password"
+                    }
+                    className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-stone-300 transition hover:bg-white/15 hover:text-gold active:scale-90"
+                  >
+                    {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-between text-[12px]">
+                <button
+                  type="button"
+                  disabled={cooldown > 0 || resetLoading}
+                  onClick={() => handleSendCode()}
+                  className="font-medium text-gold transition hover:text-[#e2be4b] disabled:text-stone-500"
+                >
+                  {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetError("");
+                    setMode("login");
+                  }}
+                  className="text-stone-400 transition hover:text-white"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={resetLoading}
+                className="flex w-full items-center justify-center gap-2 rounded-[18px] bg-gold py-3.5 text-[15px] font-semibold text-black shadow-[0_12px_28px_rgba(201,162,39,0.32)] transition-all hover:bg-[#d8b43b] active:scale-[0.97] disabled:opacity-60"
+              >
+                {resetLoading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                    <span>Updating Password...</span>
+                  </>
+                ) : (
+                  <span>Update Password</span>
+                )}
+              </button>
+            </form>
+          )}
+        </div>
 
         {/* Footer */}
         <p className="ios-stagger mt-6 text-center text-[11px] text-stone-400/80">
