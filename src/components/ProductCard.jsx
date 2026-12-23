@@ -1,4 +1,5 @@
 import { useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Heart, Plus, Minus } from "lucide-react";
 import gsap from "gsap";
 
@@ -12,8 +13,13 @@ const ProductCard = ({
   isWishlisted,
   toggleWishlist,
 }) => {
+  const navigate = useNavigate();
   const originalPrice = Number(product.price);
   const totalPrice = originalPrice * cartQty;
+
+  const openDetail = () => {
+    navigate(`/product/${product._id}`, { state: { product } });
+  };
 
   const handleOrder = () => {
     onOrder(product, cartQty, totalPrice);
@@ -69,7 +75,18 @@ const ProductCard = ({
     <div className="product-card group flex w-[38%] shrink-0 snap-start flex-col md:w-auto">
 
       {/* Picture: rounded on phones, sharp corners on desktop */}
-      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-white/60 md:rounded-none">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={openDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openDetail();
+          }
+        }}
+        className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-white/60 md:rounded-none"
+      >
 
         <img
           src={product.image}
@@ -79,7 +96,10 @@ const ProductCard = ({
 
         {/* Wishlist */}
         <button
-          onClick={() => toggleWishlist(product)}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleWishlist(product);
+          }}
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           className={`absolute right-2 top-2 z-10 rounded-full bg-white/85 p-2 transition-colors hover:bg-white ${
             isWishlisted ? "text-red-500" : "text-stone-500"
@@ -91,6 +111,7 @@ const ProductCard = ({
         {/* PHONE: pill that splits into minus, count and plus */}
         <div
           ref={holderRef}
+          onClick={(e) => e.stopPropagation()}
           className="absolute inset-x-2 bottom-2 flex h-9 justify-center md:hidden"
         >
           <button
@@ -135,7 +156,10 @@ const ProductCard = ({
 
         {/* DESKTOP: Add to Bag, or minus and plus.
             Add to Bag shows when the mouse is over the card */}
-        <div className="absolute inset-x-2 bottom-2 hidden md:block">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-x-2 bottom-2 hidden md:block"
+        >
           {cartQty === 0 ? (
             <button
               onClick={() => onAddToCart(product)}
@@ -171,11 +195,13 @@ const ProductCard = ({
       {/* Name and price: stacked on phones, side by side on desktop */}
       <div className="flex flex-col gap-1 px-1 pt-2 md:flex-row md:items-start md:justify-between md:gap-3">
 
-        <h3
-          className="min-w-0 truncate text-sm text-stone-900 font-['Cormorant_Garamond',serif] md:font-sans md:text-sm md:uppercase"
+        <button
+          type="button"
+          onClick={openDetail}
+          className="min-w-0 truncate text-left text-sm text-stone-900 font-['Cormorant_Garamond',serif] transition hover:text-gold-dark md:font-sans md:text-sm md:uppercase"
         >
           {product.name}
-        </h3>
+        </button>
 
         <p className="whitespace-nowrap text-sm font-bold text-stone-900 md:text-sm md:font-semibold md:text-gold">
           ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}

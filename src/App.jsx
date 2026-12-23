@@ -17,6 +17,7 @@ import Wishlist from './components/Wishlist'
 import Shop from './components/Shop'
 import Login from './components/Login'
 import Register from './components/Register'
+import ProductDetail from './components/ProductDetail'
 import {
   clearUserSession,
   getStoredUser,
@@ -167,6 +168,7 @@ const App = () => {
           <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/product/:id" element={<ProductDetail />} />
         </Route>
         <Route path="/admin" element={<Admin />} />
       </Routes>
