@@ -1,49 +1,74 @@
-import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react"
+import { useState, useRef, useEffect } from "react"
+import { useNavigate } from "react-router-dom"
+import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react"
+import gsap from "gsap"
 import newbgg from "../assets/new bgg.jpg"
 import secondbg from "../assets/second-bg.jpg"
 import thirdslidebg from "../assets/third-slide-bg.jpg"
 
-import { useState, useRef, useEffect } from "react"
-import gsap from "gsap"
+const SLIDES = [
+  {
+    id: "arrivals",
+    image: newbgg,
+    eyebrow: "New Season",
+    title: ["Ready-to-Wear", "Collection"],
+    cta: "Browse All",
+  },
+  {
+    id: "craft",
+    image: secondbg,
+    eyebrow: "Artisan Made",
+    title: ["Handmade Shoes", "& Tailored Pieces"],
+    cta: "Explore Craft",
+  },
+  {
+    id: "atelier",
+    image: thirdslidebg,
+    eyebrow: "House of Althea",
+    title: ["Timeless Style,", "Made for You"],
+    cta: "Shop Now",
+  },
+]
 
 const Hero = () => {
-
+  const navigate = useNavigate()
   const [currentSlide, setCurrentSlide] = useState(0)
   const [touchStart, setTouchStart] = useState(0)
   const sectionRef = useRef(null)
 
-  const nextSlide = () =>{
-      setCurrentSlide((prev) => (prev + 1) % 3)
+  const nextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % SLIDES.length)
   }
 
   const prevSlide = () => {
-    setCurrentSlide((next)=>(next -1 + 3)% 3)
+    setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)
   }
 
-  const handleTouchStart = (e) =>{
+  const handleTouchStart = (e) => {
     setTouchStart(e.touches[0].clientX)
   }
 
-  const handleTouchEnd = (e) =>{
+  const handleTouchEnd = (e) => {
     const touchEnd = e.changedTouches[0].clientX
     const touchDiff = touchStart - touchEnd
 
-    if(touchDiff > 50){
+    if (touchDiff > 50) {
       nextSlide()
-    }else if(touchDiff < -50){
+    } else if (touchDiff < -50) {
       prevSlide()
     }
   }
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      const slide = sectionRef.current.querySelectorAll(".slide")[currentSlide]
+      const slide = sectionRef.current?.querySelectorAll(".slide")[currentSlide]
+      if (!slide) return
       const texts = slide.querySelectorAll(".anim")
 
       gsap.fromTo(
         texts,
-        { y: 40, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: "power3.out", delay: 0.4 }
+        { y: 32, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.75, stagger: 0.12, ease: "power3.out", delay: 0.2 }
       )
     }, sectionRef)
 
@@ -51,99 +76,107 @@ const Hero = () => {
   }, [currentSlide])
 
   return (
-    <div>
-      <section
-        ref={sectionRef}
-        className="relative w-full h-[45vh] md:h-[80vh] overflow-hidden"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+    <section
+      ref={sectionRef}
+      className="relative h-[58vh] min-h-[380px] w-full overflow-hidden bg-black md:h-[82vh]"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Slides track */}
+      <div
+        style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+        className="flex h-full transition-transform duration-500 ease-out"
       >
-
-        <div
-          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-          className="flex h-full transition-transform duration-500 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-
-          {/* SLIDE 1 */}
+        {SLIDES.map((slide) => (
           <div
-            style={{ backgroundImage: `url(${newbgg})` }}
-            className="slide relative w-full h-full shrink-0 snap-center bg-cover bg-center flex items-end"
+            key={slide.id}
+            style={{ backgroundImage: `url(${slide.image})` }}
+            className="slide relative flex h-full w-full shrink-0 items-end bg-cover bg-center"
           >
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/15" />
 
-            <div className="relative p-6 pb-10 md:p-16 max-w-2xl">
-           
-              <p
-                className="anim text-4xl md:text-7xl font-semibold leading-[1.05] text-white"
+            <div className="relative max-w-2xl px-6 pb-14 md:p-14 md:pb-16">
+              <p className="anim mb-2.5 text-[10px] font-medium uppercase tracking-[0.28em] text-gold md:text-xs">
+                {slide.eyebrow}
+              </p>
+
+              <h1
+                className="anim text-4xl font-semibold leading-[1.04] text-white sm:text-5xl md:text-7xl"
                 style={{ fontFamily: "Cormorant Garamond, serif" }}
               >
-                All Ready to wear <br /> Collection
-              </p>
-              <button className="anim mt-5 inline-flex items-center gap-2   pb-1 text-sm md:text-lg tracking-wide text-white hover:text-gold transition-colors">
-                Shop new arrivals <ArrowRight size={16} />
+                {slide.title[0]} <br /> {slide.title[1]}
+              </h1>
+
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="anim mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:mt-6 md:px-6 md:py-3"
+              >
+                {slide.cta}
+                <ArrowRight size={14} />
               </button>
             </div>
           </div>
+        ))}
+      </div>
 
-          {/* SLIDE 2 */}
-          <div
-            style={{ backgroundImage: `url(${secondbg})` }}
-            className="slide relative w-full h-full shrink-0 snap-center bg-cover bg-center flex items-end"
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+      {/* Desktop arrow controls */}
+      <button
+        type="button"
+        onClick={prevSlide}
+        aria-label="Previous slide"
+        className="absolute left-6 top-1/2 hidden -translate-y-1/2 rounded-full border border-white/20 bg-black/30 p-2.5 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black md:block"
+      >
+        <ChevronLeft size={22} />
+      </button>
 
-            <div className="relative p-6 pb-10 md:p-16 max-w-2xl">
-            
-              <p
-                className="anim text-4xl md:text-7xl font-semibold leading-[1.05] text-white"
-                style={{ fontFamily: "Cormorant Garamond, serif" }}
-              >
-                Handmade Shoes <br /> and Handmade Clothes
-              </p>
-              <button className="anim mt-5 inline-flex items-center gap-2  pb-1 text-sm md:text-lg tracking-wide text-white hover:text-gold transition-colors">
-                Shop now <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
+      <button
+        type="button"
+        onClick={nextSlide}
+        aria-label="Next slide"
+        className="absolute right-6 top-1/2 hidden -translate-y-1/2 rounded-full border border-white/20 bg-black/30 p-2.5 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black md:block"
+      >
+        <ChevronRight size={22} />
+      </button>
 
-          {/* SLIDE 3 */}
-          <div
-            style={{ backgroundImage: `url(${thirdslidebg})` }}
-            className="slide relative w-full h-full shrink-0 snap-center bg-cover bg-center flex items-end"
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+      {/* Bottom-center progress indicator bars */}
+      <div
+        className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 md:bottom-8"
+        role="tablist"
+        aria-label="Hero slides"
+      >
+        {SLIDES.map((slide, index) => {
+          const active = index === currentSlide
+          return (
+            <button
+              key={slide.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={`Go to slide ${index + 1}`}
+              onClick={() => setCurrentSlide(index)}
+              className={`h-1 rounded-full transition-all duration-300 ${
+                active ? "w-8 bg-white" : "w-3.5 bg-white/40 hover:bg-white/70"
+              }`}
+            />
+          )
+        })}
+      </div>
 
-            <div className="relative p-6 pb-10 md:p-16 max-w-2xl">
-             
-              <p
-                className="anim text-4xl md:text-7xl font-semibold leading-[1.05] text-white"
-                style={{ fontFamily: "Cormorant Garamond, serif" }}
-              >
-                Handmade Shoes <br /> and Handmade Clothes
-              </p>
-              <button className="anim mt-5 inline-flex items-center gap-2  pb-1 text-sm md:text-lg tracking-wide text-white hover:text-gold transition-colors">
-                Shop now <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
+      {/* Bottom-right view collection pill (desktop) / compact counter (mobile) */}
+      <button
+        type="button"
+        onClick={() => navigate("/shop")}
+        className="absolute bottom-14 right-6 hidden items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md transition hover:border-gold hover:bg-gold hover:text-black md:inline-flex md:right-14"
+      >
+        <ShoppingBag size={13} />
+        View Collection
+      </button>
 
-        </div>
-
-        <button onClick={()=>{prevSlide()}} className="hidden md:block absolute left-6 top-1/2 -translate-y-1/2 bg-white/10  hover:active:bg-amber-500 hover:bg-white rounded-full p-2 transition-colors">
-          <ChevronLeft size={24} className="text-black" />
-        </button>
-
-        <button onClick={()=>{nextSlide()}} className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 bg-white/10 hover:active:bg-amber-500 hover:bg-white rounded-full p-2 transition-colors">
-          <ChevronRight size={24} className="text-black" />
-        </button>
-
-        {/* Slide counter */}
-        <div className="absolute bottom-6 right-6 md:bottom-16 md:right-16 text-sm md:text-lg tracking-widest text-white/80">
-            {String(currentSlide + 1).padStart(2, "0")} / 03
-        </div>
-
-      </section>
-    </div>
+      <div className="pointer-events-none absolute bottom-5 right-6 text-xs font-medium tracking-[0.2em] text-white/80 tabular-nums md:hidden">
+        {String(currentSlide + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
+      </div>
+    </section>
   )
 }
 
