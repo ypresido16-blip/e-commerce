@@ -1,20 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowLeft,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Download,
-  Eye,
-  EyeOff,
   ExternalLink,
   ImagePlus,
   LayoutDashboard,
   Layers,
-  Lock,
   LogOut,
-  Mail,
   Menu,
   MessageCircle,
   Package,
@@ -22,7 +17,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  ShieldCheck,
   Trash2,
   Users,
   Wallet,
@@ -36,6 +30,7 @@ import {
   saveAdminSession,
 } from "../lib/auth";
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
+import AdminLogin from "./AdminLogin";
 
 const CATEGORIES = ["Clothes", "Shoes", "Bags", "Others"];
 const CUSTOMERS_PER_PAGE = 8;
@@ -554,114 +549,17 @@ const Admin = () => {
   // ---------- ADMIN LOGIN SCREEN ----------
   if (!adminToken) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center bg-[#0B0B0B] px-4 py-12 text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 h-80 w-80 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
-        />
-
-        <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[#141414] p-7 shadow-2xl sm:p-9">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs text-stone-400 transition hover:text-gold"
-          >
-            <ArrowLeft size={14} />
-            Back to Store
-          </Link>
-
-          <div className="mt-6 flex flex-col items-center text-center">
-            <div className="relative">
-              <img
-                src={hoaLogo}
-                alt="House of Althea"
-                className="h-16 w-16 rounded-full border border-gold object-cover"
-              />
-              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#141414] bg-gold text-black">
-                <ShieldCheck size={12} />
-              </span>
-            </div>
-
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.26em] text-gold">
-              Administration
-            </p>
-            <h1 className="mt-1 text-3xl text-[#F8EEDF]" style={serif}>
-              House of Althea
-            </h1>
-            <p className="mt-1 text-xs text-stone-400">
-              Sign in with your administrator credentials to manage the store.
-            </p>
-          </div>
-
-          {loginError && (
-            <div
-              role="alert"
-              className="mt-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-200"
-            >
-              {loginError}
-            </div>
-          )}
-
-          <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
-            <label className="block">
-              <span className="text-xs font-medium text-stone-300">Admin Email</span>
-              <div className="relative mt-1.5">
-                <Mail
-                  size={16}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500"
-                />
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="admin@houseofalthea.com"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-stone-600 focus:border-gold"
-                />
-              </div>
-            </label>
-
-            <label className="block">
-              <span className="text-xs font-medium text-stone-300">Password</span>
-              <div className="relative mt-1.5">
-                <Lock
-                  size={16}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500"
-                />
-                <input
-                  type={showLoginPassword ? "text" : "password"}
-                  required
-                  autoComplete="current-password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Enter admin password"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-10 pr-11 text-sm text-white outline-none transition placeholder:text-stone-600 focus:border-gold"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowLoginPassword((prev) => !prev)}
-                  aria-label={showLoginPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 transition hover:text-gold"
-                >
-                  {showLoginPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </label>
-
-            <button
-              type="submit"
-              disabled={loginLoading}
-              className="mt-2 w-full rounded-full bg-gold py-3 text-sm font-semibold text-black transition hover:bg-gold-dark disabled:opacity-60"
-            >
-              {loginLoading ? "Verifying..." : "Sign In to Admin Panel"}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-[11px] text-stone-500">
-            Protected area · Authorized personnel only
-          </p>
-        </div>
-      </div>
+      <AdminLogin
+        loginEmail={loginEmail}
+        setLoginEmail={setLoginEmail}
+        loginPassword={loginPassword}
+        setLoginPassword={setLoginPassword}
+        showLoginPassword={showLoginPassword}
+        setShowLoginPassword={setShowLoginPassword}
+        loginLoading={loginLoading}
+        loginError={loginError}
+        onSubmit={handleAdminLogin}
+      />
     );
   }
 
