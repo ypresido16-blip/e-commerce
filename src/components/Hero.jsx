@@ -11,7 +11,7 @@ const SLIDES = [
     id: "arrivals",
     image: newbgg,
     eyebrow: "New Season",
-    title: ["Ready-to-Wear", "Collection"],
+    title: ["Ready to Wear", "Collection"],
     cta: "Browse All",
   },
   {
@@ -78,7 +78,7 @@ const Hero = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative h-[58vh] min-h-[380px] w-full overflow-hidden bg-black md:h-[82vh]"
+      className="relative h-[45vh] min-h-[380px] w-full overflow-hidden bg-black md:h-[82vh]"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
