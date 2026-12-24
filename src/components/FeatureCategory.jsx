@@ -97,7 +97,7 @@ const FeatureCategory = () => {
                 style={{ width: "100%", height: "100%", pointerEvents: "none", background: "transparent" }}
               />
             </div>
-            <span className="text-sm tracking-wide">{item.name}</span>
+            <span className=" tracking-wide">{item.name}</span>
           </div>
         ))}
       </div>
