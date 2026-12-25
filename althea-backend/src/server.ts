@@ -174,20 +174,23 @@ const sendResetCodeEmail = async ({
   code: string;
   role: UserRole;
 }): Promise<void> => {
+  const webhookUrl = (process.env.GMAIL_WEBHOOK_URL || "").trim();
   const gmailUser = (process.env.GMAIL_USER || "").trim();
   const gmailPass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
 
-  if (!gmailUser || !gmailPass) {
+  if (!webhookUrl && (!gmailUser || !gmailPass)) {
     const missing = [
       !gmailUser ? "GMAIL_USER" : null,
       !gmailPass ? "GMAIL_APP_PASSWORD" : null,
     ].filter(Boolean);
     throw new Error(
-      `Gmail service is not configured (missing: ${missing.join(", ")}).`
+      `Gmail service is not configured (set GMAIL_WEBHOOK_URL, or ${missing.join(" and ")}).`
     );
   }
 
   const label = role === "admin" ? "Admin Portal" : "Account";
+  const subject = `House of Althea ${label} Verification Code: ${code}`;
+  const text = `Your House of Althea ${label} password reset code is: ${code}\n\nThis code expires in 15 minutes.`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0B0B0B; color: #F8EEDF; padding: 32px 24px; border-radius: 16px; max-width: 480px; margin: 0 auto;">
       <p style="font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #C9A227; margin: 0 0 8px;">House of Althea · ${label}</p>
@@ -204,6 +207,21 @@ const sendResetCodeEmail = async ({
     </div>
   `;
 
+  if (webhookUrl) {
+    const res = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to, subject, html, text }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.error("Gmail webhook error:", res.status, errText);
+      throw new Error("Could not send verification email via Gmail webhook.");
+    }
+    return;
+  }
+
   const transporter = nodemailer.createTransport({
     service: "gmail",
     connectionTimeout: 10000,
@@ -218,9 +236,9 @@ const sendResetCodeEmail = async ({
   await transporter.sendMail({
     from: `House of Althea <${gmailUser}>`,
     to,
-    subject: `House of Althea ${label} Verification Code: ${code}`,
+    subject,
     html,
-    text: `Your House of Althea ${label} password reset code is: ${code}\n\nThis code expires in 15 minutes.`,
+    text,
   });
 };
 
