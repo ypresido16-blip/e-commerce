@@ -178,8 +178,12 @@ const sendResetCodeEmail = async ({
   const gmailPass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
 
   if (!gmailUser || !gmailPass) {
+    const missing = [
+      !gmailUser ? "GMAIL_USER" : null,
+      !gmailPass ? "GMAIL_APP_PASSWORD" : null,
+    ].filter(Boolean);
     throw new Error(
-      "Gmail service is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in your backend environment."
+      `Gmail service is not configured (missing: ${missing.join(", ")}).`
     );
   }
 
@@ -678,7 +682,7 @@ const handleForgotPassword = async (
   } catch (error) {
     console.error("Forgot password error:", error);
     const msg =
-      error instanceof Error && error.message.includes("GMAIL_USER")
+      error instanceof Error && error.message.includes("GMAIL_")
         ? error.message
         : "Could not send verification code. Please try again.";
     return res.status(500).json({ message: msg });
