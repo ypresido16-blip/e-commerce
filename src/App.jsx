@@ -1,6 +1,9 @@
 
 import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Outlet, useOutletContext } from 'react-router-dom'
+import Lenis from 'lenis'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Header from './components/Header'
 import Hero from './components/Hero'
 import ProductGrid from './components/ProductGrid'
@@ -25,6 +28,7 @@ import {
   saveUserSession,
 } from './lib/auth'
 
+gsap.registerPlugin(ScrollTrigger)
 
 const Layout = () => {
   const [searchTerm, setSearchTerm] = useState("")
@@ -39,6 +43,27 @@ const Layout = () => {
     const savedWishlist = localStorage.getItem("hoa-wishlist")
     return savedWishlist ? JSON.parse(savedWishlist) : []
   })
+
+  // Industry-standard Lenis smooth inertia scroll synced with GSAP ScrollTrigger
+  useEffect(() => {
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      syncTouch: false,
+      wheelMultiplier: 0.9,
+    })
+
+    lenis.on('scroll', ScrollTrigger.update)
+
+    const raf = (time) => lenis.raf(time * 1000)
+    gsap.ticker.add(raf)
+    gsap.ticker.lagSmoothing(0)
+
+    return () => {
+      gsap.ticker.remove(raf)
+      lenis.destroy()
+    }
+  }, [])
 
   useEffect(() => {
     localStorage.setItem("hoa-cart", JSON.stringify(cart))
