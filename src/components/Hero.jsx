@@ -2,25 +2,43 @@ import { useState, useRef, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { ArrowDown, ArrowRight, ShoppingBag } from "lucide-react"
 
-const FRAME_COUNT = 240 // Full 17.08s continuous 16:9 atelier sequence
+const FRAME_COUNT = 360 // Full ~39.5s 6-scene crossfaded atelier film
 const FRAME_DIR = "/hero-frames/atelier"
 
 const CHAPTERS = [
   {
-    id: "atelier",
-    eyebrow: "House of Althea · Atelier",
-    title: ["Crafted From", "Raw Cloth"],
+    id: "silk",
+    eyebrow: "01 · The Fabric",
+    title: ["Golden Silk,", "Pure Motion"],
     cta: "Explore Collection",
   },
   {
-    id: "precision",
-    eyebrow: "Handmade Precision",
-    title: ["Every Cut,", "Intentional"],
+    id: "chalk",
+    eyebrow: "02 · Pattern & Chalk",
+    title: ["Marked With", "Intention"],
+    cta: "Explore Craft",
+  },
+  {
+    id: "cut",
+    eyebrow: "03 · The Cut",
+    title: ["Tailored", "By Hand"],
     cta: "Browse Pieces",
   },
   {
+    id: "stitch",
+    eyebrow: "04 · The Stitch",
+    title: ["Precision In", "Every Seam"],
+    cta: "Explore Craft",
+  },
+  {
+    id: "drape",
+    eyebrow: "05 · The Drape",
+    title: ["Shaped To", "Fit You"],
+    cta: "View Arrivals",
+  },
+  {
     id: "ready",
-    eyebrow: "Ready To Wear",
+    eyebrow: "06 · Ready To Wear",
     title: ["Timeless Style,", "Made for You"],
     cta: "Shop Now",
   },
@@ -132,16 +150,16 @@ const Hero = () => {
       // 1. Frame 0 immediately for instant first paint
       await loadOne(0)
 
-      // 2. Every 6th frame across the whole 17s sequence for immediate responsive scrubbing
+      // 2. Every 8th frame across the ~40s sequence for immediate responsive scrubbing
       const keyQueue = []
       const restQueue = []
       for (let f = 1; f < FRAME_COUNT; f++) {
-        if (f % 6 === 0) keyQueue.push(f)
+        if (f % 8 === 0) keyQueue.push(f)
         else restQueue.push(f)
       }
 
       const queue = [...keyQueue, ...restQueue]
-      const BATCH = 10
+      const BATCH = 12
       for (let i = 0; i < queue.length && !cancelled; i += BATCH) {
         const slice = queue.slice(i, i + BATCH)
         await Promise.all(slice.map((f) => loadOne(f)))
@@ -253,7 +271,7 @@ const Hero = () => {
   return (
     <div
       ref={trackRef}
-      className="relative h-[380svh] w-full bg-black md:h-[460vh]"
+      className="relative h-[500svh] w-full bg-black md:h-[620vh]"
     >
       <section
         className="sticky top-[56px] h-[calc(100svh-56px)] min-h-[460px] w-full overflow-hidden bg-black md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px]"
