@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Outlet, useOutletContext } from 'react-router-dom'
 import Header from './components/Header'
 import Hero from './components/Hero'
-import AtelierScrollVideo from './components/AtelierScrollVideo'
 import ProductGrid from './components/ProductGrid'
 import Footer from './components/Footer'
 import FeatureCategory from './components/FeatureCategory'
@@ -139,7 +138,6 @@ const Home = () => {
   return (
     <>
       <Hero />
-      <AtelierScrollVideo />
       <FeatureCategory />
       <ProductGrid
         searchTerm={searchTerm}
