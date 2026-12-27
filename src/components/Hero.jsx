@@ -205,8 +205,14 @@ const Hero = () => {
 
     const computeScrollProgress = () => {
       const rect = track.getBoundingClientRect()
-      const scrollable = Math.max(track.offsetHeight - window.innerHeight, 1)
-      targetProgressRef.current = clamp(-rect.top / scrollable, 0, 1)
+      const isDesktop = window.matchMedia("(min-width: 768px)").matches
+      if (isDesktop) {
+        const scrollable = Math.max(track.offsetHeight - window.innerHeight, 1)
+        targetProgressRef.current = clamp(-rect.top / scrollable, 0, 1)
+      } else {
+        const scrollable = Math.max(rect.height, 1)
+        targetProgressRef.current = clamp((56 - rect.top) / scrollable, 0, 1)
+      }
     }
 
     resize()
@@ -279,10 +285,10 @@ const Hero = () => {
   return (
     <div
       ref={trackRef}
-      className="relative h-[320svh] w-full bg-black md:h-[620vh]"
+      className="relative w-full bg-black md:h-[620vh]"
     >
       <section
-        className="sticky top-[56px] h-[calc(100svh-56px)] min-h-[460px] w-full overflow-hidden bg-black md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px]"
+        className="relative aspect-[16/9] w-full overflow-hidden bg-black md:sticky md:top-[64px] md:aspect-auto md:h-[calc(100vh-64px)] md:min-h-[540px]"
         style={{
           backgroundImage: `url(${frameUrl(0)})`,
           backgroundSize: "cover",
@@ -301,14 +307,14 @@ const Hero = () => {
 
         {/* Foreground chapter copy */}
         <div className="relative z-10 flex h-full w-full items-end">
-          <div className="max-w-2xl px-6 pb-16 md:p-14 md:pb-20">
-            <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:text-xs">
+          <div className="max-w-2xl px-4 pb-5 md:p-14 md:pb-20">
+            <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:mb-2.5 md:text-xs">
               {chapter.eyebrow}
             </p>
 
             <h1
               key={chapter.id}
-              className="text-4xl font-semibold leading-[1.04] text-white drop-shadow sm:text-5xl md:text-7xl"
+              className="text-2xl font-semibold leading-[1.04] text-white drop-shadow sm:text-4xl md:text-7xl"
               style={{ fontFamily: "Cormorant Garamond, serif" }}
             >
               {chapter.title[0]} <br /> {chapter.title[1]}
@@ -317,7 +323,7 @@ const Hero = () => {
             <button
               type="button"
               onClick={() => navigate("/shop")}
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:mt-6 md:px-6 md:py-3"
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:mt-6 md:gap-2 md:px-6 md:py-3 md:text-xs"
             >
               {chapter.cta}
               <ArrowRight size={14} />
@@ -327,7 +333,7 @@ const Hero = () => {
 
         {/* Subtle scroll cue (fades once scrolling starts) */}
         <div
-          className={`pointer-events-none absolute bottom-7 right-6 z-20 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:bottom-12 md:right-14 ${
+          className={`pointer-events-none absolute bottom-3 right-4 z-20 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:bottom-12 md:right-14 md:gap-2 md:text-[10px] ${
             hasScrolled ? "opacity-0" : "opacity-100"
           }`}
         >
