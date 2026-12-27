@@ -117,6 +117,7 @@ const Hero = () => {
   const [hasScrolled, setHasScrolled] = useState(false)
 
   const trackRef = useRef(null)
+  const sectionRef = useRef(null)
   const canvasRef = useRef(null)
   const progressBarRef = useRef(null)
   const framesRef = useRef(new Array(FRAME_COUNT).fill(null))
@@ -202,8 +203,11 @@ const Hero = () => {
 
     const computeScrollProgress = () => {
       const rect = track.getBoundingClientRect()
-      const scrollable = Math.max(track.offsetHeight - window.innerHeight, 1)
-      targetProgressRef.current = clamp(-rect.top / scrollable, 0, 1)
+      const section = sectionRef.current
+      const sectionHeight = section ? section.offsetHeight : window.innerHeight
+      const stickyTop = section ? parseFloat(getComputedStyle(section).top) || 0 : 0
+      const scrollable = Math.max(track.offsetHeight - sectionHeight, 1)
+      targetProgressRef.current = clamp((stickyTop - rect.top) / scrollable, 0, 1)
     }
 
     resize()
@@ -271,10 +275,11 @@ const Hero = () => {
   return (
     <div
       ref={trackRef}
-      className="relative h-[500svh] w-full bg-black md:h-[620vh]"
+      className="relative h-[300svh] w-full bg-black md:h-[620vh]"
     >
       <section
-        className="sticky top-[56px] h-[calc(100svh-56px)] min-h-[460px] w-full overflow-hidden bg-black md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px]"
+        ref={sectionRef}
+        className="sticky top-[56px] h-[46svh] min-h-[280px] max-h-[400px] w-full overflow-hidden bg-black md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px] md:max-h-none"
         style={{
           backgroundImage: `url(${frameUrl(0)})`,
           backgroundSize: "cover",
@@ -293,14 +298,14 @@ const Hero = () => {
 
         {/* Foreground chapter copy */}
         <div className="relative z-10 flex h-full w-full items-end">
-          <div className="max-w-2xl px-6 pb-16 md:p-14 md:pb-20">
-            <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:text-xs">
+          <div className="max-w-2xl px-5 pb-8 md:p-14 md:pb-20">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:mb-2.5 md:text-xs">
               {chapter.eyebrow}
             </p>
 
             <h1
               key={chapter.id}
-              className="text-4xl font-semibold leading-[1.04] text-white drop-shadow sm:text-5xl md:text-7xl"
+              className="text-3xl font-semibold leading-[1.04] text-white drop-shadow sm:text-4xl md:text-7xl"
               style={{ fontFamily: "Cormorant Garamond, serif" }}
             >
               {chapter.title[0]} <br /> {chapter.title[1]}
@@ -309,7 +314,7 @@ const Hero = () => {
             <button
               type="button"
               onClick={() => navigate("/shop")}
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:mt-6 md:px-6 md:py-3"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:mt-6 md:px-6 md:py-3"
             >
               {chapter.cta}
               <ArrowRight size={14} />
@@ -319,7 +324,7 @@ const Hero = () => {
 
         {/* Subtle scroll cue (fades once scrolling starts) */}
         <div
-          className={`pointer-events-none absolute bottom-7 right-6 z-20 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:bottom-12 md:right-14 ${
+          className={`pointer-events-none absolute bottom-4 right-5 z-20 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:bottom-12 md:right-14 ${
             hasScrolled ? "opacity-0" : "opacity-100"
           }`}
         >
