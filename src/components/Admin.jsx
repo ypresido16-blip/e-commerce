@@ -109,6 +109,7 @@ const Admin = () => {
   const [dataLoading, setDataLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [productSort, setProductSort] = useState("newest"); // newest | price_desc | price_asc | name_asc
   const [customerFilter, setCustomerFilter] = useState("All");
   const [customerPage, setCustomerPage] = useState(1);
 
@@ -454,12 +455,56 @@ const Admin = () => {
       }, {});
     const totalUsers = stats?.totalUsers ?? customers.length;
 
-    return { totalProducts, inventoryValue, categoryCounts, totalUsers };
+    const categoryValues = products.reduce((acc, item) => {
+      const cat = item.category || "Others";
+      acc[cat] = (acc[cat] || 0) + (Number(item.price) || 0);
+      return acc;
+    }, {});
+
+    const priced = products.filter((item) => Number(item.price) > 0);
+    const totalPriced = priced.reduce((sum, item) => sum + Number(item.price), 0);
+    const averagePrice = priced.length > 0 ? Math.round(totalPriced / priced.length) : 0;
+
+    let highestProduct = null;
+    let lowestProduct = null;
+    for (const item of priced) {
+      const price = Number(item.price);
+      if (!highestProduct || price > Number(highestProduct.price)) {
+        highestProduct = item;
+      }
+      if (!lowestProduct || price < Number(lowestProduct.price)) {
+        lowestProduct = item;
+      }
+    }
+
+    return {
+      totalProducts,
+      inventoryValue,
+      categoryCounts,
+      categoryValues,
+      totalUsers,
+      averagePrice,
+      highestProduct,
+      lowestProduct,
+    };
   }, [stats, products, customers]);
+
+  const handleDuplicateProduct = (item) => {
+    setProduct({
+      name: `${item.name || ""} (Copy)`.trim(),
+      price: item.price ?? "",
+      description: item.description || "",
+      category: item.category || "Others",
+    });
+    setImage(null);
+    setPreview(null);
+    setActiveTab("add");
+    showMessage("Details copied — upload an image to publish");
+  };
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return products.filter((item) => {
+    const list = products.filter((item) => {
       const matchesCat =
         categoryFilter === "All" || (item.category || "Others") === categoryFilter;
       const matchesQuery =
@@ -468,7 +513,20 @@ const Admin = () => {
         (item.category || "").toLowerCase().includes(q);
       return matchesCat && matchesQuery;
     });
-  }, [products, searchQuery, categoryFilter]);
+
+    if (productSort === "price_desc") {
+      return [...list].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    }
+    if (productSort === "price_asc") {
+      return [...list].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    }
+    if (productSort === "name_asc") {
+      return [...list].sort((a, b) =>
+        String(a.name || "").localeCompare(String(b.name || ""))
+      );
+    }
+    return list;
+  }, [products, searchQuery, categoryFilter, productSort]);
 
   const filteredCustomers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1127,6 +1185,17 @@ const Admin = () => {
                       className="w-full rounded-full border border-stone-200 bg-[#FAF9F6] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-gold"
                     />
                   </div>
+                  <select
+                    value={productSort}
+                    onChange={(e) => setProductSort(e.target.value)}
+                    aria-label="Sort products"
+                    className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 outline-none transition hover:border-stone-300 focus:border-gold"
+                  >
+                    <option value="newest">Sort: Newest</option>
+                    <option value="price_desc">Price: High → Low</option>
+                    <option value="price_asc">Price: Low → High</option>
+                    <option value="name_asc">Name: A–Z</option>
+                  </select>
                   <button
                     type="button"
                     onClick={handleExportProducts}
@@ -1186,6 +1255,15 @@ const Admin = () => {
                           >
                             <Pencil size={13} />
                             Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicateProduct(item)}
+                            className="inline-flex items-center justify-center rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-gold hover:text-stone-950"
+                            aria-label={`Duplicate ${item.name}`}
+                            title="Duplicate product"
+                          >
+                            <Copy size={13} />
                           </button>
                           <button
                             type="button"
