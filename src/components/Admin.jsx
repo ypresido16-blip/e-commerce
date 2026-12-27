@@ -1109,8 +1109,13 @@ const Admin = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setActiveTab("products")}
-                      className="rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-gold hover:text-stone-900"
+                      onClick={() => {
+                        setCategoryFilter("All");
+                        setSearchQuery("");
+                        setActiveTab("products");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="cursor-pointer rounded-full border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-gold hover:text-stone-900 active:scale-95"
                     >
                       View all
                     </button>
@@ -1123,7 +1128,12 @@ const Admin = () => {
                   ) : (
                     <div className="mt-4 divide-y divide-stone-100">
                       {products.slice(0, 5).map((item) => (
-                        <div key={item._id} className="flex items-center gap-3.5 py-3">
+                        <button
+                          key={item._id}
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          className="flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-1 py-3 text-left transition hover:bg-stone-50"
+                        >
                           <img
                             src={item.image}
                             alt={item.name}
@@ -1140,7 +1150,7 @@ const Admin = () => {
                           <p className="text-sm font-semibold tabular-nums text-stone-900">
                             {formatNaira(item.price)}
                           </p>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   )}
