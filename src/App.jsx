@@ -1,6 +1,7 @@
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Outlet, useOutletContext } from 'react-router-dom'
+import { MessageCircle } from 'lucide-react'
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -18,6 +19,10 @@ import {
   getStoredUserToken,
   saveUserSession,
 } from './lib/auth'
+
+const WHATSAPP_SUPPORT_URL = `https://wa.me/2348066131958?text=${encodeURIComponent(
+  "Hello House of Althea, I have a quick question about your collection."
+)}`
 
 const FeatureCategory = lazy(() => import('./components/FeatureCategory'))
 const Admin = lazy(() => import('./components/Admin'))
@@ -99,14 +104,23 @@ const Layout = () => {
       if (found) {
         return prev.map((item) =>
           item._id === product._id
-            ? { ...item, qty: item.qty + 1 }
+            ? {
+                ...item,
+                qty: item.qty + 1,
+                selectedSize: product.selectedSize || item.selectedSize,
+              }
             : item
         )
       }
 
       return [...prev, { ...product, qty: 1 }]
     })
-    showToast(product?.name ? `Added to cart · ${product.name}` : "Added to cart")
+    const sizeSuffix = product?.selectedSize ? ` (${product.selectedSize})` : ""
+    showToast(
+      product?.name
+        ? `Added to cart · ${product.name}${sizeSuffix}`
+        : `Added to cart${sizeSuffix}`
+    )
   }
 
   const increaseQty = (product) => addToCart(product)
@@ -174,11 +188,26 @@ const Layout = () => {
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed bottom-24 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 truncate rounded-full border border-gold/40 bg-black/90 px-4 py-2 text-xs font-medium tracking-wide text-white shadow-xl backdrop-blur-md md:bottom-6 md:left-auto md:right-6 md:translate-x-0"
+          className="pointer-events-none fixed bottom-36 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 truncate rounded-full border border-gold/40 bg-black/90 px-4 py-2 text-xs font-medium tracking-wide text-white shadow-xl backdrop-blur-md md:bottom-20 md:left-auto md:right-6 md:translate-x-0"
         >
           {toast}
         </div>
       )}
+
+      {/* Floating WhatsApp Support Button */}
+      <a
+        href={WHATSAPP_SUPPORT_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with House of Althea on WhatsApp"
+        title="Chat on WhatsApp"
+        className="fixed bottom-20 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-emerald-600 text-white shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition hover:scale-105 hover:bg-emerald-500 active:scale-95 md:bottom-6 md:right-6 md:h-auto md:w-auto md:gap-2 md:px-4 md:py-2.5"
+      >
+        <MessageCircle size={20} strokeWidth={2} />
+        <span className="hidden text-xs font-semibold tracking-wide md:inline">
+          Chat with us
+        </span>
+      </a>
 
       <BottomNav />
     </div>
@@ -202,6 +231,13 @@ const Home = () => {
       <Suspense fallback={<div className="bg-[#F8EEDF] py-12" />}>
         <FeatureCategory />
       </Suspense>
+      <div className="bg-black px-4 py-2 text-center text-[10px] font-medium uppercase tracking-[0.22em] text-[#F8EEDF] md:text-[11px]">
+        <span>Lagos &amp; Nationwide Delivery</span>
+        <span className="mx-2 text-gold">·</span>
+        <span>Easy WhatsApp Ordering</span>
+        <span className="mx-2 hidden text-gold sm:inline">·</span>
+        <span className="hidden sm:inline">Luxury Ready To Wear</span>
+      </div>
       <ProductGrid
         searchTerm={searchTerm}
         addToCart={addToCart}

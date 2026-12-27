@@ -98,9 +98,10 @@ const ProductGrid = ({
 
   // Order product through WhatsApp
   const handleOrder = (product, quantity, totalPrice) => {
+    const sizeLine = product.selectedSize ? `\nSize: ${product.selectedSize}` : "";
     const message = `Hello House of Althea, I want to order:
 
-Product: ${product.name}
+Product: ${product.name}${sizeLine}
 Quantity: ${quantity}
 Unit Price: ₦${Number(product.price).toLocaleString()}
 Total: ₦${totalPrice.toLocaleString()}`;

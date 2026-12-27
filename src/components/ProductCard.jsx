@@ -1,7 +1,14 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Heart, Plus, Minus } from "lucide-react";
 import gsap from "gsap";
+
+const getSizesForCategory = (category = "") => {
+  const cat = String(category).toLowerCase();
+  if (cat === "clothes") return ["S", "M", "L", "XL"];
+  if (cat === "shoes") return ["39", "40", "41", "42", "43"];
+  return [];
+};
 
 const ProductCard = ({
   product,
@@ -14,6 +21,10 @@ const ProductCard = ({
   toggleWishlist,
 }) => {
   const navigate = useNavigate();
+  const sizes = getSizesForCategory(product.category);
+  const [selectedSize, setSelectedSize] = useState(
+    sizes.includes("M") ? "M" : sizes.includes("41") ? "41" : sizes[0] || ""
+  );
   const originalPrice = Number(product.price);
   const totalPrice = originalPrice * cartQty;
 
@@ -22,7 +33,7 @@ const ProductCard = ({
   };
 
   const handleOrder = () => {
-    onOrder(product, cartQty, totalPrice);
+    onOrder(selectedSize ? { ...product, selectedSize } : product, cartQty, totalPrice);
   };
 
   // phone buttons: the pill splits into minus, count and plus
@@ -162,7 +173,7 @@ const ProductCard = ({
         >
           {cartQty === 0 ? (
             <button
-              onClick={() => onAddToCart(product)}
+              onClick={() => onAddToCart(selectedSize ? { ...product, selectedSize } : product)}
               className="flex w-full items-center justify-center gap-1 rounded-lg bg-white/90 py-2 text-xs font-medium text-black transition hover:bg-gold hover:text-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
             >
               <Plus size={14} />
@@ -214,13 +225,39 @@ const ProductCard = ({
         </p>
       )}
 
+      {/* Desktop quick size selector */}
+      {sizes.length > 0 && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="mt-2 hidden flex-wrap gap-1 px-1 md:flex"
+        >
+          {sizes.map((size) => {
+            const active = size === selectedSize;
+            return (
+              <button
+                key={size}
+                type="button"
+                onClick={() => setSelectedSize(size)}
+                className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                  active
+                    ? "border-stone-900 bg-stone-900 text-[#F8EEDF]"
+                    : "border-stone-300/80 bg-white/70 text-stone-700 hover:border-gold"
+                }`}
+              >
+                {size}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Order on WhatsApp */}
       {cartQty > 0 && (
         <button
           onClick={handleOrder}
           className="mt-2 hidden md:block w-full rounded-full bg-black py-2 text-xs font-semibold text-white transition hover:bg-gold md:rounded-none"
         >
-          Order
+          Order{selectedSize ? ` · ${selectedSize}` : ""}
         </button>
       )}
     </div>

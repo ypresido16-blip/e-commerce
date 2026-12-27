@@ -21,6 +21,13 @@ import ClothLoader from "./ClothLoader";
 const WHATSAPP_NUMBER = "2348066131958";
 const serif = { fontFamily: "Cormorant Garamond, serif" };
 
+const getSizesForCategory = (category = "") => {
+  const cat = String(category).toLowerCase();
+  if (cat === "clothes") return ["XS", "S", "M", "L", "XL", "XXL"];
+  if (cat === "shoes") return ["38", "39", "40", "41", "42", "43", "44"];
+  return ["One Size"];
+};
+
 const ProductDetail = () => {
   const { id } = useParams();
   const location = useLocation();
@@ -41,6 +48,7 @@ const ProductDetail = () => {
   const [fetchDone, setFetchDone] = useState(false);
   const [fetchFailed, setFetchFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [selectedSize, setSelectedSize] = useState("");
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -77,6 +85,17 @@ const ProductDetail = () => {
   );
 
   const product = fetchedProduct || stateProduct;
+  const availableSizes = useMemo(
+    () => getSizesForCategory(product?.category),
+    [product?.category]
+  );
+  const activeSize = availableSizes.includes(selectedSize)
+    ? selectedSize
+    : availableSizes.includes("M")
+      ? "M"
+      : availableSizes.includes("41")
+        ? "41"
+        : availableSizes[0];
   const loading = !product && !fetchDone;
   const error =
     !product && fetchDone
@@ -136,10 +155,11 @@ const ProductDetail = () => {
     const qty = cartQty > 0 ? cartQty : 1;
     const price = Number(product.price) || 0;
     const total = price * qty;
+    const sizeLine = activeSize ? `\nSize: ${activeSize}` : "";
 
     const message = `Hello House of Althea, I would like to order:
 
-Product: ${product.name}
+Product: ${product.name}${sizeLine}
 Quantity: ${qty}
 Price: ₦${price.toLocaleString()}
 Total: ₦${total.toLocaleString()}
@@ -284,12 +304,43 @@ Link: ${window.location.href}`;
               </p>
             )}
 
+            {/* Size Selector */}
+            <div className="mt-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+                  Size
+                </span>
+                <span className="text-xs font-medium text-stone-900">
+                  {activeSize}
+                </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {availableSizes.map((size) => {
+                  const isActive = size === activeSize;
+                  return (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setSelectedSize(size)}
+                      className={`min-w-[44px] cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+                        isActive
+                          ? "border-stone-900 bg-stone-900 text-[#F8EEDF] shadow-xs"
+                          : "border-stone-200 bg-white text-stone-700 hover:border-gold hover:text-stone-950"
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Side-by-side Pill CTAs (inspired by reference) */}
             <div className="mt-6 grid grid-cols-2 gap-3">
               {cartQty === 0 ? (
                 <button
                   type="button"
-                  onClick={() => addToCart?.(product)}
+                  onClick={() => addToCart?.({ ...product, selectedSize: activeSize })}
                   className="flex h-12 items-center justify-center gap-1.5 rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-900 transition hover:bg-stone-200 active:scale-[0.98]"
                 >
                   <ShoppingBag size={15} />
