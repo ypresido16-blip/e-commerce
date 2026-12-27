@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Outlet, useOutletContext } from 'react-router-dom'
 import Lenis from 'lenis'
 import gsap from 'gsap'
@@ -8,19 +8,10 @@ import Header from './components/Header'
 import Hero from './components/Hero'
 import ProductGrid from './components/ProductGrid'
 import Footer from './components/Footer'
-import FeatureCategory from './components/FeatureCategory'
 import About from './components/About'
 import Contact from './components/Contact'
 import BottomNav from './components/BottomNav'
-import Admin from './components/Admin'
-import Profile from './components/Profile'
-import Cart from './components/Cart'
-import Checkout from './components/Checkout'
-import Wishlist from './components/Wishlist'
-import Shop from './components/Shop'
-import Login from './components/Login'
-import Register from './components/Register'
-import ProductDetail from './components/ProductDetail'
+import ClothLoader from './components/ClothLoader'
 import {
   clearUserSession,
   getStoredUser,
@@ -28,12 +19,25 @@ import {
   saveUserSession,
 } from './lib/auth'
 
+const FeatureCategory = lazy(() => import('./components/FeatureCategory'))
+const Admin = lazy(() => import('./components/Admin'))
+const Profile = lazy(() => import('./components/Profile'))
+const Cart = lazy(() => import('./components/Cart'))
+const Checkout = lazy(() => import('./components/Checkout'))
+const Wishlist = lazy(() => import('./components/Wishlist'))
+const Shop = lazy(() => import('./components/Shop'))
+const Login = lazy(() => import('./components/Login'))
+const Register = lazy(() => import('./components/Register'))
+const ProductDetail = lazy(() => import('./components/ProductDetail'))
+
 gsap.registerPlugin(ScrollTrigger)
 
 const Layout = () => {
   const [searchTerm, setSearchTerm] = useState("")
   const [token, setToken] = useState(() => getStoredUserToken())
   const [user, setUser] = useState(() => getStoredUser())
+  const [toast, setToast] = useState(null)
+  const toastTimerRef = useRef(null)
   const [cart, setCart] = useState(() => {
     const savedCart = localStorage.getItem("hoa-cart")
     return savedCart ? JSON.parse(savedCart) : []
@@ -43,6 +47,21 @@ const Layout = () => {
     const savedWishlist = localStorage.getItem("hoa-wishlist")
     return savedWishlist ? JSON.parse(savedWishlist) : []
   })
+
+  const showToast = (message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    setToast(message)
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null)
+      toastTimerRef.current = null
+    }, 2200)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   // Industry-standard Lenis smooth inertia scroll synced with GSAP ScrollTrigger
   useEffect(() => {
@@ -87,6 +106,7 @@ const Layout = () => {
 
       return [...prev, { ...product, qty: 1 }]
     })
+    showToast(product?.name ? `Added to cart · ${product.name}` : "Added to cart")
   }
 
   const increaseQty = (product) => addToCart(product)
@@ -102,15 +122,19 @@ const Layout = () => {
   }
 
   const toggleWishlist = (product) => {
+    const exists = wishlist.some((item) => item._id === product._id)
     setWishlist((prev) => {
-      const exists = prev.find((item) => item._id === product._id)
-
-      if (exists) {
+      if (prev.some((item) => item._id === product._id)) {
         return prev.filter((item) => item._id !== product._id)
       }
 
       return [...prev, product]
     })
+    showToast(
+      exists
+        ? product?.name ? `Removed from wishlist · ${product.name}` : "Removed from wishlist"
+        : product?.name ? `Saved to wishlist · ${product.name}` : "Saved to wishlist"
+    )
   }
 
   const setAuthSession = (newToken, newUser) => {
@@ -129,20 +153,32 @@ const Layout = () => {
     <div>
       <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} cart={cart} />
 
-      <Outlet context={{
-        searchTerm,
-        cart,
-        setCart,
-        addToCart,
-        decreaseQty,
-        increaseQty,
-        wishlist,
-        toggleWishlist,
-        user,
-        token,
-        setAuthSession,
-        logoutUser
-      }} />
+      <Suspense fallback={<ClothLoader label="Loading" />}>
+        <Outlet context={{
+          searchTerm,
+          cart,
+          setCart,
+          addToCart,
+          decreaseQty,
+          increaseQty,
+          wishlist,
+          toggleWishlist,
+          user,
+          token,
+          setAuthSession,
+          logoutUser
+        }} />
+      </Suspense>
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-24 left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 truncate rounded-full border border-gold/40 bg-black/90 px-4 py-2 text-xs font-medium tracking-wide text-white shadow-xl backdrop-blur-md md:bottom-6 md:left-auto md:right-6 md:translate-x-0"
+        >
+          {toast}
+        </div>
+      )}
 
       <BottomNav />
     </div>
@@ -163,7 +199,9 @@ const Home = () => {
   return (
     <>
       <Hero />
-      <FeatureCategory />
+      <Suspense fallback={<div className="bg-[#F8EEDF] py-12" />}>
+        <FeatureCategory />
+      </Suspense>
       <ProductGrid
         searchTerm={searchTerm}
         addToCart={addToCart}
@@ -195,7 +233,14 @@ const App = () => {
           <Route path="/register" element={<Register />} />
           <Route path="/product/:id" element={<ProductDetail />} />
         </Route>
-        <Route path="/admin" element={<Admin />} />
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<ClothLoader label="Loading admin" />}>
+              <Admin />
+            </Suspense>
+          }
+        />
       </Routes>
     </BrowserRouter>
   )
