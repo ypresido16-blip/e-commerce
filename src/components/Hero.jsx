@@ -10,36 +10,42 @@ const CHAPTERS = [
     id: "silk",
     eyebrow: "01 · The Fabric",
     title: ["Golden Silk,", "Pure Motion"],
+    note: "Hand-selected silk chosen for fluid drape and quiet luminosity.",
     cta: "Explore Collection",
   },
   {
     id: "chalk",
     eyebrow: "02 · Pattern & Chalk",
     title: ["Marked With", "Intention"],
+    note: "Every line is drafted by eye to honor silhouette and movement.",
     cta: "Explore Craft",
   },
   {
     id: "cut",
     eyebrow: "03 · The Cut",
     title: ["Tailored", "By Hand"],
+    note: "Precision shears shape each panel for an effortless fit.",
     cta: "Browse Pieces",
   },
   {
     id: "stitch",
     eyebrow: "04 · The Stitch",
     title: ["Precision In", "Every Seam"],
+    note: "Fine, reinforced stitching built to outlast passing seasons.",
     cta: "Explore Craft",
   },
   {
     id: "drape",
     eyebrow: "05 · The Drape",
     title: ["Shaped To", "Fit You"],
+    note: "Steamed, pressed, and sculpted directly on the form.",
     cta: "View Arrivals",
   },
   {
     id: "ready",
     eyebrow: "06 · Ready To Wear",
     title: ["Timeless Style,", "Made for You"],
+    note: "House of Althea signatures, finished and ready for your wardrobe.",
     cta: "Shop Now",
   },
 ]
@@ -275,56 +281,104 @@ const Hero = () => {
   return (
     <div
       ref={trackRef}
-      className="relative h-[300svh] w-full bg-black md:h-[620vh]"
+      className="relative h-[300svh] w-full bg-[#0c0b09] md:h-[620vh] md:bg-black"
     >
       <section
         ref={sectionRef}
-        className="sticky top-[56px] h-[46svh] min-h-[280px] max-h-[400px] w-full overflow-hidden bg-black md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px] md:max-h-none"
-        style={{
-          backgroundImage: `url(${frameUrl(0)})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+        className="sticky top-[56px] flex h-[calc(100svh-56px)] w-full flex-col overflow-hidden bg-[#0c0b09] md:top-[64px] md:block md:h-[calc(100vh-64px)] md:min-h-[540px] md:bg-black"
       >
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="absolute inset-0 block h-full w-full"
-        />
+        {/* Film stage: shorter framed canvas on mobile, full-bleed on desktop */}
+        <div
+          className="relative min-h-[260px] w-full flex-1 overflow-hidden bg-black md:absolute md:inset-0 md:h-full"
+          style={{
+            backgroundImage: `url(${frameUrl(0)})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="absolute inset-0 block h-full w-full"
+          />
 
-        {/* Editorial gradient scrims */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/25" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent" />
+          {/* Editorial gradient scrims */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0c0b09] via-black/10 to-black/20 md:from-black/85 md:via-black/30 md:to-black/25" />
+          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-black/55 via-black/15 to-transparent md:block" />
 
-        {/* Foreground chapter copy */}
-        <div className="relative z-10 flex h-full w-full items-end">
-          <div className="max-w-2xl px-5 pb-8 md:p-14 md:pb-20">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:mb-2.5 md:text-xs">
-              {chapter.eyebrow}
-            </p>
+          {/* Continuous gold scroll progress bar */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-white/15 md:h-1 md:bg-white/20">
+            <div
+              ref={progressBarRef}
+              className="h-full w-full origin-left bg-gradient-to-r from-[#e6c35a] via-gold to-[#f3dc8d]"
+              style={{ transform: "scaleX(0)" }}
+            />
+          </div>
+        </div>
+
+        {/* Foreground chapter copy: dedicated editorial panel on mobile, overlaid on desktop */}
+        <div className="relative z-10 flex shrink-0 flex-col justify-between bg-[#0c0b09] px-5 pt-5 pb-24 md:h-full md:w-full md:justify-end md:bg-transparent md:p-0">
+          <div className="max-w-2xl md:p-14 md:pb-20">
+            <div className="mb-2 flex items-center justify-between md:mb-2.5 md:block">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:text-xs">
+                {chapter.eyebrow}
+              </p>
+              <span className="text-[10px] font-medium tracking-[0.22em] text-stone-400 md:hidden">
+                {String(chapterIndex + 1).padStart(2, "0")} /{" "}
+                {String(CHAPTERS.length).padStart(2, "0")}
+              </span>
+            </div>
 
             <h1
               key={chapter.id}
-              className="text-3xl font-semibold leading-[1.04] text-white drop-shadow sm:text-4xl md:text-7xl"
+              className="text-4xl font-semibold leading-[1.04] text-white drop-shadow sm:text-5xl md:text-7xl"
               style={{ fontFamily: "Cormorant Garamond, serif" }}
             >
               {chapter.title[0]} <br /> {chapter.title[1]}
             </h1>
 
-            <button
-              type="button"
-              onClick={() => navigate("/shop")}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:mt-6 md:px-6 md:py-3"
-            >
-              {chapter.cta}
-              <ArrowRight size={14} />
-            </button>
+            <p className="mt-2.5 max-w-sm text-sm leading-relaxed text-stone-300 md:hidden">
+              {chapter.note}
+            </p>
+
+            <div className="mt-5 flex items-center justify-between gap-4 md:mt-6 md:block">
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:px-6 md:py-3"
+              >
+                {chapter.cta}
+                <ArrowRight size={14} />
+              </button>
+
+              {/* Mobile scroll cue */}
+              <div
+                className={`pointer-events-none flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-white/75 transition-opacity duration-500 md:hidden ${
+                  hasScrolled ? "opacity-0" : "opacity-100"
+                }`}
+              >
+                <span>Scroll</span>
+                <ArrowDown size={13} className="animate-bounce text-[#e6c35a]" />
+              </div>
+            </div>
+
+            {/* Mobile 6-chapter step indicator */}
+            <div className="mt-5 flex items-center gap-1.5 md:hidden">
+              {CHAPTERS.map((item, idx) => (
+                <span
+                  key={item.id}
+                  className={`h-[2px] flex-1 rounded-full transition-colors duration-300 ${
+                    idx <= chapterIndex ? "bg-[#e6c35a]" : "bg-white/15"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Subtle scroll cue (fades once scrolling starts) */}
+        {/* Desktop subtle scroll cue (fades once scrolling starts) */}
         <div
-          className={`pointer-events-none absolute bottom-4 right-5 z-20 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:bottom-12 md:right-14 ${
+          className={`pointer-events-none absolute bottom-12 right-14 z-20 hidden items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:flex ${
             hasScrolled ? "opacity-0" : "opacity-100"
           }`}
         >
@@ -336,22 +390,13 @@ const Hero = () => {
         <button
           type="button"
           onClick={() => navigate("/shop")}
-          className={`absolute bottom-14 right-6 z-20 hidden items-center gap-2 rounded-full border border-white/30 bg-black/30 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md transition-all duration-300 hover:border-gold hover:bg-gold hover:text-black md:right-14 md:inline-flex ${
+          className={`absolute bottom-14 right-14 z-20 hidden items-center gap-2 rounded-full border border-white/30 bg-black/30 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md transition-all duration-300 hover:border-gold hover:bg-gold hover:text-black md:inline-flex ${
             hasScrolled ? "opacity-100" : "opacity-0 pointer-events-none"
           }`}
         >
           <ShoppingBag size={13} />
           View Collection
         </button>
-
-        {/* Continuous gold scroll progress bar */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-white/20">
-          <div
-            ref={progressBarRef}
-            className="h-full w-full origin-left bg-gradient-to-r from-[#e6c35a] via-gold to-[#f3dc8d]"
-            style={{ transform: "scaleX(0)" }}
-          />
-        </div>
       </section>
     </div>
   )
