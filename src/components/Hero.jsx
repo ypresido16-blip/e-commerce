@@ -210,8 +210,13 @@ const Hero = () => {
         const scrollable = Math.max(track.offsetHeight - window.innerHeight, 1)
         targetProgressRef.current = clamp(-rect.top / scrollable, 0, 1)
       } else {
-        const scrollable = Math.max(rect.height, 1)
-        targetProgressRef.current = clamp((56 - rect.top) / scrollable, 0, 1)
+        const stickyTop = 56
+        const sectionEl = canvas.parentElement
+        const sectionH = sectionEl
+          ? sectionEl.offsetHeight
+          : window.innerHeight - stickyTop
+        const scrollable = Math.max(track.offsetHeight - sectionH, 1)
+        targetProgressRef.current = clamp((stickyTop - rect.top) / scrollable, 0, 1)
       }
     }
 
@@ -285,10 +290,10 @@ const Hero = () => {
   return (
     <div
       ref={trackRef}
-      className="relative w-full bg-black md:h-[620vh]"
+      className="relative h-[420svh] w-full bg-black md:h-[620vh]"
     >
       <section
-        className="relative h-[60vh] w-full overflow-hidden bg-black md:sticky md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px]"
+        className="sticky top-[56px] h-[calc(100svh-56px)] w-full overflow-hidden bg-black md:sticky md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px]"
         style={{
           backgroundImage: `url(${frameUrl(0)})`,
           backgroundSize: "cover",
@@ -307,7 +312,7 @@ const Hero = () => {
 
         {/* Foreground chapter copy */}
         <div className="relative z-10 flex h-full w-full items-end">
-          <div className="max-w-2xl px-5 pb-10 md:p-14 md:pb-20">
+          <div className="max-w-2xl px-5 pb-28 md:p-14 md:pb-20">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:mb-2.5 md:text-xs">
               {chapter.eyebrow}
             </p>
@@ -333,7 +338,7 @@ const Hero = () => {
 
         {/* Subtle scroll cue (fades once scrolling starts) */}
         <div
-          className={`pointer-events-none absolute bottom-5 right-5 z-20 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:bottom-12 md:right-14 ${
+          className={`pointer-events-none absolute bottom-28 right-5 z-20 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:bottom-12 md:right-14 ${
             hasScrolled ? "opacity-0" : "opacity-100"
           }`}
         >
@@ -354,7 +359,7 @@ const Hero = () => {
         </button>
 
         {/* Continuous gold scroll progress bar */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-white/20">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[84px] z-20 h-1 bg-white/20 md:bottom-0">
           <div
             ref={progressBarRef}
             className="h-full w-full origin-left bg-gradient-to-r from-[#e6c35a] via-gold to-[#f3dc8d]"
