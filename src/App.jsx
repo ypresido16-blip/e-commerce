@@ -231,12 +231,28 @@ const Home = () => {
       <Suspense fallback={<div className="bg-[#F8EEDF] py-12" />}>
         <FeatureCategory />
       </Suspense>
-      <div className="bg-black px-4 py-2 text-center text-[10px] font-medium uppercase tracking-[0.22em] text-[#F8EEDF] md:text-[11px]">
-        <span>Lagos &amp; Nationwide Delivery</span>
-        <span className="mx-2 text-gold">·</span>
-        <span>Easy WhatsApp Ordering</span>
-        <span className="mx-2 hidden text-gold sm:inline">·</span>
-        <span className="hidden sm:inline">Luxury Ready To Wear</span>
+      <div
+        className="w-full overflow-hidden bg-black py-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#F8EEDF] md:text-[11px]"
+        aria-label="Store announcements"
+      >
+        <div className="animate-marquee-rtl">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex shrink-0 items-center" aria-hidden={dup === 1}>
+              <span className="px-4">Lagos &amp; Nationwide Delivery</span>
+              <span className="text-gold">·</span>
+              <span className="px-4">Easy WhatsApp Ordering</span>
+              <span className="text-gold">·</span>
+              <span className="px-4">Luxury Ready To Wear</span>
+              <span className="text-gold">·</span>
+              <span className="px-4">Lagos &amp; Nationwide Delivery</span>
+              <span className="text-gold">·</span>
+              <span className="px-4">Easy WhatsApp Ordering</span>
+              <span className="text-gold">·</span>
+              <span className="px-4">Luxury Ready To Wear</span>
+              <span className="text-gold">·</span>
+            </div>
+          ))}
+        </div>
       </div>
       <ProductGrid
         searchTerm={searchTerm}
