@@ -158,7 +158,12 @@ const Hero = () => {
   const [chapterIndex, setChapterIndex] = useState(0)
   const [hasScrolled, setHasScrolled] = useState(false)
   const [mobileSlide, setMobileSlide] = useState(0)
+  const [dragOffset, setDragOffset] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
   const mobileTimerRef = useRef(null)
+  const touchStartXRef = useRef(0)
+  const touchStartYRef = useRef(0)
+  const swipeAxisRef = useRef(null) // null | "x" | "y"
 
   const trackRef = useRef(null)
   const canvasRef = useRef(null)
@@ -173,31 +178,85 @@ const Hero = () => {
   const startMobileAutoSlide = useCallback(() => {
     if (mobileTimerRef.current) clearInterval(mobileTimerRef.current)
     mobileTimerRef.current = setInterval(() => {
-      // Decrement index so the track slides from left to right
-      setMobileSlide((prev) => (prev - 1 + MOBILE_SLIDES.length) % MOBILE_SLIDES.length)
+      setMobileSlide((prev) => (prev + 1) % MOBILE_SLIDES.length)
     }, MOBILE_SLIDE_INTERVAL)
+  }, [])
+
+  const stopMobileAutoSlide = useCallback(() => {
+    if (mobileTimerRef.current) {
+      clearInterval(mobileTimerRef.current)
+      mobileTimerRef.current = null
+    }
   }, [])
 
   useEffect(() => {
     startMobileAutoSlide()
-    return () => {
-      if (mobileTimerRef.current) clearInterval(mobileTimerRef.current)
-    }
-  }, [startMobileAutoSlide])
+    return stopMobileAutoSlide
+  }, [startMobileAutoSlide, stopMobileAutoSlide])
 
-  const handleMobilePrev = () => {
-    setMobileSlide((prev) => (prev - 1 + MOBILE_SLIDES.length) % MOBILE_SLIDES.length)
-    startMobileAutoSlide()
+  const handleMobileTouchStart = (e) => {
+    const touch = e.touches[0]
+    touchStartXRef.current = touch.clientX
+    touchStartYRef.current = touch.clientY
+    swipeAxisRef.current = null
+    setIsDragging(false)
+    setDragOffset(0)
+    stopMobileAutoSlide()
   }
 
-  const handleMobileNext = () => {
-    setMobileSlide((prev) => (prev + 1) % MOBILE_SLIDES.length)
+  const handleMobileTouchMove = (e) => {
+    const touch = e.touches[0]
+    const dx = touch.clientX - touchStartXRef.current
+    const dy = touch.clientY - touchStartYRef.current
+
+    if (!swipeAxisRef.current) {
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+        swipeAxisRef.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y"
+      }
+    }
+
+    if (swipeAxisRef.current === "x") {
+      setIsDragging(true)
+      setDragOffset(dx)
+    }
+  }
+
+  const handleMobileTouchEnd = () => {
+    if (swipeAxisRef.current === "x") {
+      const threshold = 45
+      if (dragOffset < -threshold) {
+        setMobileSlide((prev) => (prev + 1) % MOBILE_SLIDES.length)
+      } else if (dragOffset > threshold) {
+        setMobileSlide(
+          (prev) => (prev - 1 + MOBILE_SLIDES.length) % MOBILE_SLIDES.length
+        )
+      }
+    }
+
+    swipeAxisRef.current = null
+    setIsDragging(false)
+    setDragOffset(0)
     startMobileAutoSlide()
   }
 
   const handleMobileDot = (idx) => {
     setMobileSlide(idx)
     startMobileAutoSlide()
+  }
+
+  // Desktop-only chapter arrow navigation (scrolls smoothly to chapter position)
+  const goToChapter = (index) => {
+    const track = trackRef.current
+    if (!track) return
+    const safeIdx = ((index % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length
+    const rect = track.getBoundingClientRect()
+    const trackTop = window.scrollY + rect.top
+    const scrollable = Math.max(track.offsetHeight - window.innerHeight, 1)
+    const targetProgress = (safeIdx + 0.15) / CHAPTERS.length
+    window.scrollTo({
+      top: trackTop + scrollable * targetProgress,
+      behavior: "smooth",
+    })
   }
 
   // Progressive GPU ImageBitmap preloader (desktop only — mobile uses lightweight carousel)
@@ -362,20 +421,29 @@ const Hero = () => {
 
   return (
     <>
-      {/* MOBILE HERO: Auto-sliding background carousel (left to right) with Previous & Next arrows */}
+      {/* MOBILE HERO: Swipeable auto-sliding background carousel (no arrow buttons) */}
       <section
         aria-label="Featured collections"
-        className="relative h-[46svh] min-h-[300px] max-h-[380px] w-full overflow-hidden bg-black md:hidden"
+        onTouchStart={handleMobileTouchStart}
+        onTouchMove={handleMobileTouchMove}
+        onTouchEnd={handleMobileTouchEnd}
+        onTouchCancel={handleMobileTouchEnd}
+        className="relative h-[46svh] min-h-[300px] max-h-[380px] w-full overflow-hidden bg-black touch-pan-y select-none md:hidden"
       >
         <div
-          className="flex h-full w-full transition-transform duration-700 ease-in-out"
-          style={{ transform: `translateX(-${mobileSlide * 100}%)` }}
+          className={`flex h-full w-full ${
+            isDragging ? "transition-none" : "transition-transform duration-500 ease-out"
+          }`}
+          style={{
+            transform: `translateX(calc(-${mobileSlide * 100}% + ${dragOffset}px))`,
+          }}
         >
           {MOBILE_SLIDES.map((slide) => (
             <div key={slide.id} className="relative h-full w-full shrink-0">
               <img
                 src={slide.image}
                 alt={slide.title.join(" ")}
+                draggable={false}
                 className="h-full w-full object-cover object-center"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
@@ -406,26 +474,6 @@ const Hero = () => {
           ))}
         </div>
 
-        {/* Previous Slide Button */}
-        <button
-          type="button"
-          onClick={handleMobilePrev}
-          aria-label="Previous slide"
-          className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-90"
-        >
-          <ChevronLeft size={18} />
-        </button>
-
-        {/* Next Slide Button */}
-        <button
-          type="button"
-          onClick={handleMobileNext}
-          aria-label="Next slide"
-          className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-90"
-        >
-          <ChevronRight size={18} />
-        </button>
-
         {/* Slide Indicators */}
         <div className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center gap-2">
           {MOBILE_SLIDES.map((slide, idx) => (
@@ -443,7 +491,7 @@ const Hero = () => {
         </div>
       </section>
 
-      {/* DESKTOP HERO: Untouched sticky 360-frame scroll-scrubbed atelier animation */}
+      {/* DESKTOP HERO: Sticky 360-frame scroll-scrubbed atelier animation */}
       <div
         ref={trackRef}
         className="relative hidden w-full bg-black md:block md:h-[620vh]"
@@ -465,6 +513,25 @@ const Hero = () => {
           {/* Editorial gradient scrims */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/25" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent" />
+
+          {/* Desktop-only chapter arrow controls */}
+          <button
+            type="button"
+            onClick={() => goToChapter(chapterIndex - 1)}
+            aria-label="Previous chapter"
+            className="absolute left-6 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-95"
+          >
+            <ChevronLeft size={22} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => goToChapter(chapterIndex + 1)}
+            aria-label="Next chapter"
+            className="absolute right-6 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-95"
+          >
+            <ChevronRight size={22} />
+          </button>
 
           {/* Foreground chapter copy */}
           <div className="relative z-10 flex h-full w-full items-end">
