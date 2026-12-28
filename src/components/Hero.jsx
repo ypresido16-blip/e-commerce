@@ -1,9 +1,51 @@
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowDown, ArrowRight, ShoppingBag } from "lucide-react"
+import {
+  ArrowDown,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ShoppingBag,
+} from "lucide-react"
+import goldBg from "../assets/gold-bg.jpg"
+import secondBg from "../assets/second-bg.jpg"
+import thirdSlideBg from "../assets/third-slide-bg.jpg"
+import tailorBg from "../assets/tailor.jpg"
 
 const FRAME_COUNT = 360 // Full ~39.5s 6-scene crossfaded atelier film
 const FRAME_DIR = "/hero-frames/atelier"
+const MOBILE_SLIDE_INTERVAL = 4500
+
+const MOBILE_SLIDES = [
+  {
+    id: "gold",
+    image: goldBg,
+    eyebrow: "House of Althea",
+    title: ["Golden Silk,", "Pure Motion"],
+    cta: "Explore Collection",
+  },
+  {
+    id: "craft",
+    image: tailorBg,
+    eyebrow: "Bespoke Craft",
+    title: ["Tailored", "By Hand"],
+    cta: "Explore Craft",
+  },
+  {
+    id: "second",
+    image: secondBg,
+    eyebrow: "New Arrivals",
+    title: ["Precision In", "Every Seam"],
+    cta: "Browse Pieces",
+  },
+  {
+    id: "third",
+    image: thirdSlideBg,
+    eyebrow: "Ready To Wear",
+    title: ["Timeless Style,", "Made for You"],
+    cta: "Shop Now",
+  },
+]
 
 const CHAPTERS = [
   {
@@ -115,6 +157,8 @@ const Hero = () => {
   const navigate = useNavigate()
   const [chapterIndex, setChapterIndex] = useState(0)
   const [hasScrolled, setHasScrolled] = useState(false)
+  const [mobileSlide, setMobileSlide] = useState(0)
+  const mobileTimerRef = useRef(null)
 
   const trackRef = useRef(null)
   const canvasRef = useRef(null)
@@ -126,8 +170,40 @@ const Hero = () => {
   const scrolledRef = useRef(false)
   const needsDrawRef = useRef(true)
 
-  // Progressive GPU ImageBitmap preloader (instant frame 0 -> keyframes -> full stream)
+  const startMobileAutoSlide = useCallback(() => {
+    if (mobileTimerRef.current) clearInterval(mobileTimerRef.current)
+    mobileTimerRef.current = setInterval(() => {
+      // Decrement index so the track slides from left to right
+      setMobileSlide((prev) => (prev - 1 + MOBILE_SLIDES.length) % MOBILE_SLIDES.length)
+    }, MOBILE_SLIDE_INTERVAL)
+  }, [])
+
   useEffect(() => {
+    startMobileAutoSlide()
+    return () => {
+      if (mobileTimerRef.current) clearInterval(mobileTimerRef.current)
+    }
+  }, [startMobileAutoSlide])
+
+  const handleMobilePrev = () => {
+    setMobileSlide((prev) => (prev - 1 + MOBILE_SLIDES.length) % MOBILE_SLIDES.length)
+    startMobileAutoSlide()
+  }
+
+  const handleMobileNext = () => {
+    setMobileSlide((prev) => (prev + 1) % MOBILE_SLIDES.length)
+    startMobileAutoSlide()
+  }
+
+  const handleMobileDot = (idx) => {
+    setMobileSlide(idx)
+    startMobileAutoSlide()
+  }
+
+  // Progressive GPU ImageBitmap preloader (desktop only — mobile uses lightweight carousel)
+  useEffect(() => {
+    if (!window.matchMedia("(min-width: 768px)").matches) return undefined
+
     let cancelled = false
     const frames = framesRef.current
 
@@ -175,13 +251,15 @@ const Hero = () => {
     }
   }, [])
 
-  // Single continuous 60-120fps canvas scrub driven by sticky scroll + Lenis inertia
+  // Desktop-only continuous 60-120fps canvas scrub driven by sticky scroll + Lenis inertia
   useEffect(() => {
     const track = trackRef.current
     const canvas = canvasRef.current
-    if (!track || !canvas) return
+    if (!track || !canvas) return undefined
     const ctx = canvas.getContext("2d")
-    if (!ctx) return
+    if (!ctx) return undefined
+
+    const isDesktopQuery = window.matchMedia("(min-width: 768px)")
 
     let cw = 0
     let ch = 0
@@ -203,8 +281,6 @@ const Hero = () => {
       needsDrawRef.current = true
     }
 
-    const isDesktopQuery = window.matchMedia("(min-width: 768px)")
-
     const computeScrollProgress = () => {
       if (!isDesktopQuery.matches) return
       const rect = track.getBoundingClientRect()
@@ -220,63 +296,54 @@ const Hero = () => {
 
     let rafId = 0
     const chapterCount = CHAPTERS.length
-    const AUTO_LOOP_MS = 32000
-    let startTime = performance.now()
 
-    const tick = (now) => {
-      const isDesktop = isDesktopQuery.matches
-      let p
+    const tick = () => {
+      if (!isDesktopQuery.matches) {
+        rafId = requestAnimationFrame(tick)
+        return
+      }
 
-      if (isDesktop) {
-        const target = targetProgressRef.current
-        const prev = smoothProgressRef.current
-        const next = prev + (target - prev) * 0.22
-        p = Math.abs(target - next) < 0.0001 ? target : next
-        const moved = Math.abs(p - prev) > 0.00004
-        smoothProgressRef.current = p
+      const target = targetProgressRef.current
+      const prev = smoothProgressRef.current
+      const next = prev + (target - prev) * 0.22
+      const p = Math.abs(target - next) < 0.0001 ? target : next
+      const moved = Math.abs(p - prev) > 0.00004
+      smoothProgressRef.current = p
 
-        if (!moved && !needsDrawRef.current) {
-          rafId = requestAnimationFrame(tick)
-          return
+      if (moved || needsDrawRef.current) {
+        needsDrawRef.current = false
+
+        const nextScrolled = p > 0.03
+        if (nextScrolled !== scrolledRef.current) {
+          scrolledRef.current = nextScrolled
+          setHasScrolled(nextScrolled)
         }
-      } else {
-        const elapsed = (now - startTime) % AUTO_LOOP_MS
-        p = elapsed / AUTO_LOOP_MS
-        smoothProgressRef.current = p
-      }
 
-      needsDrawRef.current = false
+        const nextChapter = Math.min(
+          chapterCount - 1,
+          Math.floor(p * chapterCount)
+        )
+        if (nextChapter !== activeChapterRef.current) {
+          activeChapterRef.current = nextChapter
+          setChapterIndex(nextChapter)
+        }
 
-      const nextScrolled = isDesktop && p > 0.03
-      if (nextScrolled !== scrolledRef.current) {
-        scrolledRef.current = nextScrolled
-        setHasScrolled(nextScrolled)
-      }
+        if (progressBarRef.current) {
+          progressBarRef.current.style.transform = `scaleX(${p})`
+        }
 
-      const nextChapter = Math.min(
-        chapterCount - 1,
-        Math.floor(p * chapterCount)
-      )
-      if (nextChapter !== activeChapterRef.current) {
-        activeChapterRef.current = nextChapter
-        setChapterIndex(nextChapter)
-      }
+        const fIdx = Math.round(p * (FRAME_COUNT - 1))
+        const zoom = 1.04 - p * 0.04
+        const bmp = getNearestFrame(framesRef.current, fIdx)
 
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${p})`
-      }
-
-      const fIdx = Math.round(p * (FRAME_COUNT - 1))
-      const zoom = 1.04 - p * 0.04
-      const bmp = getNearestFrame(framesRef.current, fIdx)
-
-      if (
-        bmp &&
-        (bmp !== lastDrawnBmp || Math.abs(zoom - lastDrawnZoom) > 0.0001)
-      ) {
-        drawCover(ctx, bmp, cw, ch, zoom)
-        lastDrawnBmp = bmp
-        lastDrawnZoom = zoom
+        if (
+          bmp &&
+          (bmp !== lastDrawnBmp || Math.abs(zoom - lastDrawnZoom) > 0.0001)
+        ) {
+          drawCover(ctx, bmp, cw, ch, zoom)
+          lastDrawnBmp = bmp
+          lastDrawnZoom = zoom
+        }
       }
 
       rafId = requestAnimationFrame(tick)
@@ -294,86 +361,170 @@ const Hero = () => {
   const chapter = CHAPTERS[chapterIndex]
 
   return (
-    <div
-      ref={trackRef}
-      className="relative w-full bg-black md:h-[620vh]"
-    >
+    <>
+      {/* MOBILE HERO: Auto-sliding background carousel (left to right) with Previous & Next arrows */}
       <section
-        className="relative h-[68svh] min-h-[420px] w-full overflow-hidden bg-black md:sticky md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px]"
-        style={{
-          backgroundImage: `url(${frameUrl(0)})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+        aria-label="Featured collections"
+        className="relative h-[68svh] min-h-[420px] w-full overflow-hidden bg-black md:hidden"
       >
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="absolute inset-0 block h-full w-full"
-        />
-
-        {/* Editorial gradient scrims */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/25" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent" />
-
-        {/* Foreground chapter copy */}
-        <div className="relative z-10 flex h-full w-full items-end">
-          <div className="max-w-2xl px-5 pb-10 md:p-14 md:pb-20">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm md:mb-2.5 md:text-xs">
-              {chapter.eyebrow}
-            </p>
-
-            <h1
-              key={chapter.id}
-              className="text-4xl font-semibold leading-[1.04] text-white drop-shadow sm:text-5xl md:text-7xl"
-              style={{ fontFamily: "Cormorant Garamond, serif" }}
-            >
-              {chapter.title[0]} <br /> {chapter.title[1]}
-            </h1>
-
-            <button
-              type="button"
-              onClick={() => navigate("/shop")}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95 md:mt-6 md:px-6 md:py-3"
-            >
-              {chapter.cta}
-              <ArrowRight size={14} />
-            </button>
-          </div>
-        </div>
-
-        {/* Subtle scroll cue (desktop only) */}
         <div
-          className={`pointer-events-none absolute bottom-12 right-14 z-20 hidden items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 md:flex ${
-            hasScrolled ? "opacity-0" : "opacity-100"
-          }`}
+          className="flex h-full w-full transition-transform duration-700 ease-in-out"
+          style={{ transform: `translateX(-${mobileSlide * 100}%)` }}
         >
-          <span>Scroll</span>
-          <ArrowDown size={13} className="animate-bounce text-[#e6c35a]" />
+          {MOBILE_SLIDES.map((slide) => (
+            <div key={slide.id} className="relative h-full w-full shrink-0">
+              <img
+                src={slide.image}
+                alt={slide.title.join(" ")}
+                className="h-full w-full object-cover object-center"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/50 via-black/15 to-transparent" />
+
+              <div className="absolute inset-0 flex items-end">
+                <div className="max-w-sm px-5 pb-12">
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm">
+                    {slide.eyebrow}
+                  </p>
+                  <h1
+                    className="text-4xl font-semibold leading-[1.04] text-white drop-shadow sm:text-5xl"
+                    style={{ fontFamily: "Cormorant Garamond, serif" }}
+                  >
+                    {slide.title[0]} <br /> {slide.title[1]}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/shop")}
+                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95"
+                  >
+                    {slide.cta}
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Bottom-right quick shop pill on desktop */}
+        {/* Previous Slide Button */}
         <button
           type="button"
-          onClick={() => navigate("/shop")}
-          className={`absolute bottom-14 right-6 z-20 hidden items-center gap-2 rounded-full border border-white/30 bg-black/30 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md transition-all duration-300 hover:border-gold hover:bg-gold hover:text-black md:right-14 md:inline-flex ${
-            hasScrolled ? "opacity-100" : "opacity-0 pointer-events-none"
-          }`}
+          onClick={handleMobilePrev}
+          aria-label="Previous slide"
+          className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-90"
         >
-          <ShoppingBag size={13} />
-          View Collection
+          <ChevronLeft size={18} />
         </button>
 
-        {/* Continuous gold progress bar (loop progress on mobile, scroll progress on desktop) */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-white/20">
-          <div
-            ref={progressBarRef}
-            className="h-full w-full origin-left bg-gradient-to-r from-[#e6c35a] via-gold to-[#f3dc8d]"
-            style={{ transform: "scaleX(0)" }}
-          />
+        {/* Next Slide Button */}
+        <button
+          type="button"
+          onClick={handleMobileNext}
+          aria-label="Next slide"
+          className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-90"
+        >
+          <ChevronRight size={18} />
+        </button>
+
+        {/* Slide Indicators */}
+        <div className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center gap-2">
+          {MOBILE_SLIDES.map((slide, idx) => (
+            <button
+              key={slide.id}
+              type="button"
+              onClick={() => handleMobileDot(idx)}
+              aria-label={`Go to slide ${idx + 1}`}
+              aria-current={idx === mobileSlide ? "true" : undefined}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                idx === mobileSlide ? "w-6 bg-gold" : "w-1.5 bg-white/50"
+              }`}
+            />
+          ))}
         </div>
       </section>
-    </div>
+
+      {/* DESKTOP HERO: Untouched sticky 360-frame scroll-scrubbed atelier animation */}
+      <div
+        ref={trackRef}
+        className="relative hidden w-full bg-black md:block md:h-[620vh]"
+      >
+        <section
+          className="md:sticky md:top-[64px] md:h-[calc(100vh-64px)] md:min-h-[540px] w-full overflow-hidden bg-black"
+          style={{
+            backgroundImage: `url(${frameUrl(0)})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="absolute inset-0 block h-full w-full"
+          />
+
+          {/* Editorial gradient scrims */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/25" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent" />
+
+          {/* Foreground chapter copy */}
+          <div className="relative z-10 flex h-full w-full items-end">
+            <div className="max-w-2xl p-14 pb-20">
+              <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm">
+                {chapter.eyebrow}
+              </p>
+
+              <h1
+                key={chapter.id}
+                className="text-7xl font-semibold leading-[1.04] text-white drop-shadow"
+                style={{ fontFamily: "Cormorant Garamond, serif" }}
+              >
+                {chapter.title[0]} <br /> {chapter.title[1]}
+              </h1>
+
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95"
+              >
+                {chapter.cta}
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          </div>
+
+          {/* Subtle scroll cue (fades once scrolling starts) */}
+          <div
+            className={`pointer-events-none absolute bottom-12 right-14 z-20 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-white/80 transition-opacity duration-500 ${
+              hasScrolled ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            <span>Scroll</span>
+            <ArrowDown size={13} className="animate-bounce text-[#e6c35a]" />
+          </div>
+
+          {/* Bottom-right quick shop pill on desktop */}
+          <button
+            type="button"
+            onClick={() => navigate("/shop")}
+            className={`absolute bottom-14 right-14 z-20 inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/30 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md transition-all duration-300 hover:border-gold hover:bg-gold hover:text-black ${
+              hasScrolled ? "opacity-100" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            <ShoppingBag size={13} />
+            View Collection
+          </button>
+
+          {/* Continuous gold scroll progress bar */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-white/20">
+            <div
+              ref={progressBarRef}
+              className="h-full w-full origin-left bg-gradient-to-r from-[#e6c35a] via-gold to-[#f3dc8d]"
+              style={{ transform: "scaleX(0)" }}
+            />
+          </div>
+        </section>
+      </div>
+    </>
   )
 }
 
