@@ -365,7 +365,7 @@ const Hero = () => {
       {/* MOBILE HERO: Auto-sliding background carousel (left to right) with Previous & Next arrows */}
       <section
         aria-label="Featured collections"
-        className="relative h-[68svh] min-h-[420px] w-full overflow-hidden bg-black md:hidden"
+        className="relative h-[46svh] min-h-[300px] max-h-[380px] w-full overflow-hidden bg-black md:hidden"
       >
         <div
           className="flex h-full w-full transition-transform duration-700 ease-in-out"
@@ -382,12 +382,12 @@ const Hero = () => {
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/50 via-black/15 to-transparent" />
 
               <div className="absolute inset-0 flex items-end">
-                <div className="max-w-sm px-5 pb-12">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm">
+                <div className="max-w-sm px-5 pb-10">
+                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm">
                     {slide.eyebrow}
                   </p>
                   <h1
-                    className="text-4xl font-semibold leading-[1.04] text-white drop-shadow sm:text-5xl"
+                    className="text-3xl font-semibold leading-[1.06] text-white drop-shadow sm:text-4xl"
                     style={{ fontFamily: "Cormorant Garamond, serif" }}
                   >
                     {slide.title[0]} <br /> {slide.title[1]}
@@ -395,7 +395,7 @@ const Hero = () => {
                   <button
                     type="button"
                     onClick={() => navigate("/shop")}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95"
+                    className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95"
                   >
                     {slide.cta}
                     <ArrowRight size={14} />
