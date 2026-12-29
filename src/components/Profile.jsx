@@ -3,15 +3,18 @@ import { Link, useOutletContext } from "react-router-dom";
 import {
   Bell,
   Camera,
+  Check,
   ChevronLeft,
   ChevronRight,
   FileText,
   Heart,
   Info,
   LogOut,
+  MapPin,
   MessageCircle,
   Package,
   Phone,
+  Plus,
   Search,
   Settings,
   ShieldCheck,
@@ -41,6 +44,16 @@ const DEFAULT_PROFILE = {
   city: "",
   avatar: "",
   notifications: true,
+  addresses: [],
+};
+
+const EMPTY_ADDRESS = {
+  label: "Home",
+  fullName: "",
+  phone: "",
+  street: "",
+  city: "",
+  state: "",
 };
 
 const compressAvatar = (file) =>
@@ -121,10 +134,83 @@ const Profile = () => {
   const cartCount = cart.reduce((total, item) => total + (item.qty || 1), 0);
   const wishlistCount = wishlist.length;
 
-  const [view, setView] = useState("main"); // main | orders | settings | edit | about | terms | privacy
+  const [view, setView] = useState("main"); // main | orders | settings | edit | addresses | about | terms | privacy
   const [profile, setProfile] = useState(loadProfile);
   const [draft, setDraft] = useState(loadProfile);
   const [savedToast, setSavedToast] = useState(false);
+  const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
+  const [addressSaving, setAddressSaving] = useState(false);
+  const [addressError, setAddressError] = useState("");
+
+  const savedAddresses = Array.isArray(user?.addresses)
+    ? user.addresses
+    : Array.isArray(profile.addresses)
+      ? profile.addresses
+      : [];
+
+  const persistAddresses = async (nextAddresses) => {
+    setProfile((prev) => ({ ...prev, addresses: nextAddresses }));
+    if (token && setAuthSession) {
+      try {
+        setAddressSaving(true);
+        const res = await fetch(`${API_URL}/api/auth/me`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ addresses: nextAddresses }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || "Could not save addresses");
+        }
+        if (data.user) {
+          setAuthSession(token, data.user);
+        }
+      } catch (err) {
+        setAddressError(err.message || "Could not sync addresses");
+      } finally {
+        setAddressSaving(false);
+      }
+    }
+  };
+
+  const handleAddAddress = async (e) => {
+    e.preventDefault();
+    setAddressError("");
+
+    const newItem = {
+      id: `${Date.now()}`,
+      label: addressForm.label.trim() || "Home",
+      fullName: addressForm.fullName.trim(),
+      phone: addressForm.phone.trim(),
+      street: addressForm.street.trim(),
+      city: addressForm.city.trim(),
+      state: addressForm.state.trim(),
+      isDefault: savedAddresses.length === 0,
+    };
+
+    const next = [...savedAddresses, newItem];
+    await persistAddresses(next);
+    setAddressForm(EMPTY_ADDRESS);
+  };
+
+  const handleSetDefaultAddress = async (addressId) => {
+    const next = savedAddresses.map((addr) => ({
+      ...addr,
+      isDefault: addr.id === addressId,
+    }));
+    await persistAddresses(next);
+  };
+
+  const handleDeleteAddress = async (addressId) => {
+    const filtered = savedAddresses.filter((addr) => addr.id !== addressId);
+    if (filtered.length > 0 && !filtered.some((a) => a.isDefault)) {
+      filtered[0] = { ...filtered[0], isDefault: true };
+    }
+    await persistAddresses(filtered);
+  };
 
   // Order history & tracking state
   const [orders, setOrders] = useState(loadLocalOrders);
@@ -512,6 +598,38 @@ const Profile = () => {
                   {orders.length > 0 && (
                     <span className="rounded-full bg-[#F8EEDF] px-2.5 py-0.5 text-[11px] font-semibold text-stone-800">
                       {orders.length}
+                    </span>
+                  )}
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddressError("");
+                    setView("addresses");
+                  }}
+                  className={rowClass}
+                >
+                  <MapPin size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">
+                      Delivery Addresses
+                    </span>
+                    <span className="block truncate text-xs text-stone-500">
+                      {savedAddresses.length === 0
+                        ? "Save home or office delivery locations"
+                        : `${savedAddresses.length} saved ${
+                            savedAddresses.length === 1 ? "address" : "addresses"
+                          }`}
+                    </span>
+                  </span>
+                  {savedAddresses.length > 0 && (
+                    <span className="rounded-full bg-[#F8EEDF] px-2.5 py-0.5 text-[11px] font-semibold text-stone-800">
+                      {savedAddresses.length}
                     </span>
                   )}
                   <ChevronRight
@@ -1000,6 +1118,175 @@ const Profile = () => {
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {/* DELIVERY ADDRESSES SUBVIEW */}
+        {view === "addresses" && (
+          <div className="view-animate min-h-[70vh]">
+            <SubHeader title="Delivery Addresses" onBack={() => setView("main")} />
+
+            <div className="space-y-6 px-5 py-6">
+              {!user && (
+                <div className="rounded-2xl border border-gold/40 bg-[#F8EEDF]/60 p-4 text-xs text-stone-700">
+                  <Link to="/login" className="font-semibold text-stone-900 underline">
+                    Sign in
+                  </Link>{" "}
+                  to sync your saved delivery addresses to your account across devices.
+                </div>
+              )}
+
+              {addressError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+                  {addressError}
+                </div>
+              )}
+
+              {savedAddresses.length > 0 && (
+                <div className="space-y-3">
+                  {savedAddresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className={`rounded-2xl border p-4 transition ${
+                        addr.isDefault
+                          ? "border-gold/70 bg-[#F8EEDF]/45"
+                          : "border-stone-200/80 bg-white"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-stone-900">
+                              {addr.label}
+                            </span>
+                            {addr.isDefault && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-gold/25 px-2 py-0.5 text-[10px] font-semibold text-stone-900">
+                                <Check size={10} />
+                                Default
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-sm font-medium text-stone-900">
+                            {addr.fullName}
+                          </p>
+                          <p className="text-xs text-stone-600">{addr.phone}</p>
+                          <p className="mt-1 text-xs leading-5 text-stone-600">
+                            {addr.street}, {addr.city}
+                            {addr.state ? `, ${addr.state}` : ""}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAddress(addr.id)}
+                          aria-label={`Remove ${addr.label} address`}
+                          className="rounded-full p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+
+                      {!addr.isDefault && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetDefaultAddress(addr.id)}
+                          className="mt-3 text-xs font-medium text-gold-dark transition hover:text-stone-900"
+                        >
+                          Set as default
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form
+                onSubmit={handleAddAddress}
+                className="space-y-3 rounded-2xl border border-stone-200/80 bg-[#FAF9F6] p-4"
+              >
+                <div className="flex items-center gap-2">
+                  <Plus size={15} className="text-gold-dark" />
+                  <h2 className="text-sm font-semibold text-stone-900">
+                    Add New Address
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={addressForm.label}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, label: e.target.value }))
+                    }
+                    placeholder="Label (e.g. Home)"
+                    className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={addressForm.fullName}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, fullName: e.target.value }))
+                    }
+                    placeholder="Recipient name"
+                    className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                  />
+                </div>
+
+                <input
+                  type="tel"
+                  required
+                  value={addressForm.phone}
+                  onChange={(e) =>
+                    setAddressForm((p) => ({ ...p, phone: e.target.value }))
+                  }
+                  placeholder="Phone / WhatsApp number"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                />
+
+                <input
+                  type="text"
+                  required
+                  value={addressForm.street}
+                  onChange={(e) =>
+                    setAddressForm((p) => ({ ...p, street: e.target.value }))
+                  }
+                  placeholder="Street address & apartment"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={addressForm.city}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, city: e.target.value }))
+                    }
+                    placeholder="City (e.g. Lagos)"
+                    className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                  />
+                  <input
+                    type="text"
+                    value={addressForm.state}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, state: e.target.value }))
+                    }
+                    placeholder="State (optional)"
+                    className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={addressSaving}
+                  className="w-full rounded-full bg-stone-900 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#F8EEDF] transition hover:bg-gold hover:text-black disabled:opacity-60"
+                >
+                  {addressSaving ? "Saving..." : "Save Address"}
+                </button>
+              </form>
+            </div>
           </div>
         )}
 

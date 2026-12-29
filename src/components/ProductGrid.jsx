@@ -31,7 +31,9 @@ const ProductGrid = ({
   wishlist,
   toggleWishlist,
   shopLayout = false,
-  activeCategory = "All"
+  activeCategory = "All",
+  sortBy = "newest",
+  priceRange = "all",
 }) => {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -113,23 +115,65 @@ Total: ₦${totalPrice.toLocaleString()}`;
 
   const term = (searchTerm || "").trim().toLowerCase();
 
-  const sections = CATEGORIES.map((category) => ({
-    category,
-    items: products.filter((p) => {
-      const productCategory = p.category || "Others";
+  const matchesPriceRange = (price) => {
+    const num = Number(price) || 0;
+    if (priceRange === "under-25k") return num < 25000;
+    if (priceRange === "25k-60k") return num >= 25000 && num <= 60000;
+    if (priceRange === "over-60k") return num > 60000;
+    return true;
+  };
 
-      if (productCategory !== category) return false;
+  const sortItems = (list) => {
+    if (sortBy === "price-asc") {
+      return [...list].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    }
+    if (sortBy === "price-desc") {
+      return [...list].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    }
+    return [...list].sort(
+      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    );
+  };
 
-      return (
-        (p.name || "").toLowerCase().includes(term) ||
-        productCategory.toLowerCase().includes(term)
-      );
-    }),
-  })).filter(
-    (section) =>
-      section.items.length > 0 &&
-      (activeCategory === "All" || section.category === activeCategory)
-  );
+  const sections =
+    shopLayout && sortBy !== "newest"
+      ? [
+          {
+            category: activeCategory === "All" ? "Sorted" : activeCategory,
+            items: sortItems(
+              products.filter((p) => {
+                const productCategory = p.category || "Others";
+                if (activeCategory !== "All" && productCategory !== activeCategory) {
+                  return false;
+                }
+                if (!matchesPriceRange(p.price)) return false;
+                return (
+                  (p.name || "").toLowerCase().includes(term) ||
+                  productCategory.toLowerCase().includes(term)
+                );
+              })
+            ),
+          },
+        ].filter((section) => section.items.length > 0)
+      : CATEGORIES.map((category) => ({
+          category,
+          items: sortItems(
+            products.filter((p) => {
+              const productCategory = p.category || "Others";
+              if (productCategory !== category) return false;
+              if (!matchesPriceRange(p.price)) return false;
+
+              return (
+                (p.name || "").toLowerCase().includes(term) ||
+                productCategory.toLowerCase().includes(term)
+              );
+            })
+          ),
+        })).filter(
+          (section) =>
+            section.items.length > 0 &&
+            (activeCategory === "All" || section.category === activeCategory)
+        );
 
   if (status === "loading") {
     return <ClothLoader label="Preparing your collection" showSkeleton />;

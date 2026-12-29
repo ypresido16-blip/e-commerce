@@ -1,19 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Link,
   useLocation,
   useNavigate,
   useOutletContext,
   useParams,
 } from "react-router-dom";
 import {
+  BadgeCheck,
   Check,
   ChevronLeft,
+  ChevronRight,
   Heart,
   MessageCircle,
   Minus,
   Plus,
+  Ruler,
   Share2,
   ShoppingBag,
+  Star,
+  X,
 } from "lucide-react";
 import { API_URL } from "../lib/auth";
 import ClothLoader from "./ClothLoader";
@@ -28,6 +34,25 @@ const getSizesForCategory = (category = "") => {
   return ["One Size"];
 };
 
+const CLOTHES_SIZES = [
+  { ng: "S", uk: "8", eu: "36", us: "4", chest: '33–35"', waist: '26–28"' },
+  { ng: "M", uk: "10–12", eu: "38–40", us: "6–8", chest: '36–38"', waist: '29–31"' },
+  { ng: "L", uk: "14", eu: "42", us: "10", chest: '39–41"', waist: '32–34"' },
+  { ng: "XL", uk: "16", eu: "44", us: "12", chest: '42–44"', waist: '35–37"' },
+  { ng: "XXL", uk: "18", eu: "46", us: "14", chest: '45–47"', waist: '38–40"' },
+];
+
+const SHOE_SIZES = [
+  { ng: "38", uk: "5", eu: "38", us: "7", cm: "24.0 cm" },
+  { ng: "39", uk: "6", eu: "39", us: "8", cm: "24.5 cm" },
+  { ng: "40", uk: "6.5", eu: "40", us: "8.5", cm: "25.5 cm" },
+  { ng: "41", uk: "7", eu: "41", us: "9", cm: "26.0 cm" },
+  { ng: "42", uk: "8", eu: "42", us: "9.5", cm: "27.0 cm" },
+  { ng: "43", uk: "9", eu: "43", us: "10", cm: "27.5 cm" },
+  { ng: "44", uk: "9.5", eu: "44", us: "11", cm: "28.5 cm" },
+  { ng: "45", uk: "10.5", eu: "45", us: "12", cm: "29.0 cm" },
+];
+
 const ProductDetail = () => {
   const { id } = useParams();
   const location = useLocation();
@@ -39,6 +64,8 @@ const ProductDetail = () => {
     decreaseQty,
     wishlist = [],
     toggleWishlist,
+    token = "",
+    user = null,
   } = useOutletContext() || {};
 
   const stateProduct =
@@ -49,6 +76,24 @@ const ProductDetail = () => {
   const [fetchFailed, setFetchFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [selectedSize, setSelectedSize] = useState("");
+
+  // Gallery state (scoped per product id so switching products resets cleanly)
+  const [gallerySelection, setGallerySelection] = useState({ id, idx: 0 });
+  const touchStartX = useRef(0);
+
+  // Size Guide Modal state
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [sizeTab, setSizeTab] = useState("clothes");
+
+  // Reviews state
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewMsg, setReviewMsg] = useState({ text: "", type: "" });
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -79,6 +124,44 @@ const ProductDetail = () => {
     };
   }, []);
 
+  const loadReviews = useCallback(async () => {
+    if (!id) return;
+    setReviewsLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/products/${id}/reviews`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      setAverageRating(Number(data.averageRating) || 0);
+      setTotalReviews(Number(data.totalReviews) || 0);
+    } catch {
+      // ignore review fetch errors
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+
+    fetch(`${API_URL}/api/products/${id}/reviews`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+        setAverageRating(Number(data.averageRating) || 0);
+        setTotalReviews(Number(data.totalReviews) || 0);
+      })
+      .catch(() => {
+        // ignore review fetch errors
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
   const fetchedProduct = useMemo(
     () => allProducts.find((item) => item._id === id) || null,
     [allProducts, id]
@@ -103,6 +186,24 @@ const ProductDetail = () => {
         ? "Could not load this product. Please try again."
         : "Product not found."
       : "";
+
+  const gallery = useMemo(() => {
+    if (!product) return [];
+    const list = Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : [product.image];
+    return Array.from(new Set(list.filter(Boolean)));
+  }, [product]);
+
+  const activeImageIdx = gallerySelection.id === id ? gallerySelection.idx : 0;
+  const safeImageIdx = activeImageIdx < gallery.length ? activeImageIdx : 0;
+  const setActiveImageIdx = (updater) => {
+    setGallerySelection((prev) => {
+      const current = prev.id === id ? prev.idx : 0;
+      const next = typeof updater === "function" ? updater(current) : updater;
+      return { id, idx: next };
+    });
+  };
 
   const similarProducts = useMemo(() => {
     if (!product || allProducts.length === 0) return [];
@@ -170,6 +271,39 @@ Link: ${window.location.href}`;
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    if (!token) return;
+    setReviewMsg({ text: "", type: "" });
+
+    try {
+      setReviewSaving(true);
+      const res = await fetch(`${API_URL}/api/products/${id}/reviews`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Could not submit review");
+      }
+
+      setReviewComment("");
+      setReviewMsg({ text: "Thank you! Your review has been published.", type: "success" });
+      await loadReviews();
+    } catch (err) {
+      setReviewMsg({ text: err.message || "Failed to submit review", type: "error" });
+    } finally {
+      setReviewSaving(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFFDF9]">
@@ -207,7 +341,7 @@ Link: ${window.location.href}`;
       <div className="mx-auto max-w-4xl bg-[#FFFDF9] md:overflow-hidden md:rounded-[32px] md:border md:border-stone-200/70 md:shadow-[0_20px_60px_rgba(28,25,23,0.08)]">
         {/* Top Floating Controls (mobile) & Desktop Bar */}
         <div className="relative md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
-          {/* Image Column */}
+          {/* Image Gallery Column */}
           <div className="relative px-4 pt-4 md:p-6">
             {/* Circular Back & Share Buttons */}
             <div className="mb-3 flex items-center justify-between md:mb-4">
@@ -239,14 +373,85 @@ Link: ${window.location.href}`;
               </button>
             </div>
 
-            {/* Product Image */}
-            <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#F4F1EA]">
+            {/* Swipeable Main Product Image */}
+            <div
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0].clientX;
+              }}
+              onTouchEnd={(e) => {
+                if (gallery.length <= 1) return;
+                const diff = touchStartX.current - e.changedTouches[0].clientX;
+                if (diff > 40) {
+                  setActiveImageIdx((prev) => (prev + 1) % gallery.length);
+                } else if (diff < -40) {
+                  setActiveImageIdx(
+                    (prev) => (prev - 1 + gallery.length) % gallery.length
+                  );
+                }
+              }}
+              className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#F4F1EA]"
+            >
               <img
-                src={product.image}
-                alt={product.name}
-                className="h-full w-full object-cover object-center"
+                src={gallery[safeImageIdx]}
+                alt={`${product.name} view ${safeImageIdx + 1}`}
+                className="h-full w-full object-cover object-center transition duration-300"
               />
+
+              {gallery.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx(
+                        (prev) => (prev - 1 + gallery.length) % gallery.length
+                      )
+                    }
+                    aria-label="Previous photo"
+                    className="absolute left-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx((prev) => (prev + 1) % gallery.length)
+                    }
+                    aria-label="Next photo"
+                    className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                  <span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs tabular-nums">
+                    {safeImageIdx + 1} / {gallery.length}
+                  </span>
+                </>
+              )}
             </div>
+
+            {/* Thumbnail Strip */}
+            {gallery.length > 1 && (
+              <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {gallery.map((imgUrl, idx) => (
+                  <button
+                    key={`${imgUrl}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    aria-label={`View photo ${idx + 1}`}
+                    className={`relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                      idx === safeImageIdx
+                        ? "border-gold ring-2 ring-gold/25"
+                        : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`${product.name} thumbnail ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Details Column */}
@@ -284,6 +489,46 @@ Link: ${window.location.href}`;
                   fill={isWishlisted ? "currentColor" : "none"}
                   strokeWidth={1.8}
                 />
+              </button>
+            </div>
+
+            {/* Rating Summary */}
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <a
+                href="#reviews"
+                className="inline-flex items-center gap-1.5 text-xs text-stone-600 transition hover:text-stone-900"
+              >
+                <span className="flex items-center gap-0.5 text-gold">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      size={13}
+                      fill={
+                        star <= Math.round(averageRating)
+                          ? "currentColor"
+                          : "none"
+                      }
+                    />
+                  ))}
+                </span>
+                <span className="font-semibold text-stone-800 tabular-nums">
+                  {totalReviews > 0 ? averageRating.toFixed(1) : "New"}
+                </span>
+                <span className="text-stone-400">
+                  ({totalReviews} {totalReviews === 1 ? "review" : "reviews"})
+                </span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSizeTab(product?.category === "Shoes" ? "shoes" : "clothes");
+                  setSizeGuideOpen(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-700 transition hover:border-gold hover:text-stone-950"
+              >
+                <Ruler size={12} className="text-gold-dark" />
+                Size Guide
               </button>
             </div>
 
@@ -335,7 +580,7 @@ Link: ${window.location.href}`;
               </div>
             </div>
 
-            {/* Side-by-side Pill CTAs (inspired by reference) */}
+            {/* Side-by-side Pill CTAs */}
             <div className="mt-6 grid grid-cols-2 gap-3">
               {cartQty === 0 ? (
                 <button
@@ -391,6 +636,150 @@ Link: ${window.location.href}`;
             )}
           </div>
         </div>
+
+        {/* Customer Reviews & Ratings */}
+        <section
+          id="reviews"
+          className="mt-8 border-t border-stone-100 px-5 pt-7 md:px-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-medium text-stone-900" style={serif}>
+                Customer Reviews
+              </h2>
+              <p className="text-xs text-stone-500">
+                {totalReviews > 0
+                  ? `${averageRating.toFixed(1)} out of 5 · Based on ${totalReviews} ${
+                      totalReviews === 1 ? "review" : "reviews"
+                    }`
+                  : "Be the first to share your thoughts on this piece."}
+              </p>
+            </div>
+          </div>
+
+          {/* Write a Review Form */}
+          <div className="mt-4 rounded-2xl border border-stone-200/80 bg-[#FAF9F6] p-4 sm:p-5">
+            {token && user ? (
+              <form onSubmit={handleReviewSubmit} className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-stone-700">
+                    Your Rating as {user.name}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Rate ${star} stars`}
+                        className="p-0.5 text-gold transition hover:scale-110"
+                      >
+                        <Star
+                          size={18}
+                          fill={star <= reviewRating ? "currentColor" : "none"}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <textarea
+                  rows={2}
+                  required
+                  minLength={3}
+                  maxLength={800}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Share how it fits, feels, or looks..."
+                  className="w-full resize-none rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 outline-none transition focus:border-gold"
+                />
+
+                {reviewMsg.text && (
+                  <p
+                    className={`text-xs font-medium ${
+                      reviewMsg.type === "error"
+                        ? "text-red-600"
+                        : "text-emerald-700"
+                    }`}
+                  >
+                    {reviewMsg.text}
+                  </p>
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={reviewSaving}
+                    className="rounded-full bg-stone-900 px-5 py-2 text-xs font-semibold text-[#F8EEDF] transition hover:bg-gold hover:text-black disabled:opacity-60"
+                  >
+                    {reviewSaving ? "Posting..." : "Submit Review"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-stone-600">
+                  Sign in with your customer account to rate and review this item.
+                </p>
+                <Link
+                  to="/login"
+                  className="rounded-full bg-stone-900 px-4 py-2 text-xs font-medium text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+                >
+                  Sign In to Review
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Reviews List */}
+          <div className="mt-4 space-y-3">
+            {reviewsLoading ? (
+              <p className="text-xs text-stone-400">Loading reviews...</p>
+            ) : reviews.length === 0 ? (
+              <p className="text-xs text-stone-400">No reviews yet.</p>
+            ) : (
+              reviews.map((rev) => (
+                <article
+                  key={rev._id}
+                  className="rounded-2xl border border-stone-100 bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-stone-900">
+                        {rev.userName}
+                      </span>
+                      {rev.verifiedBuyer && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          <BadgeCheck size={12} />
+                          Verified Buyer
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-stone-400">
+                      {rev.createdAt
+                        ? new Date(rev.createdAt).toLocaleDateString()
+                        : ""}
+                    </span>
+                  </div>
+
+                  <div className="mt-1 flex items-center gap-0.5 text-gold">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        size={12}
+                        fill={star <= rev.rating ? "currentColor" : "none"}
+                      />
+                    ))}
+                  </div>
+
+                  <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                    {rev.comment}
+                  </p>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
 
         {/* Similar Suggestions */}
         {similarProducts.length > 0 && (
@@ -464,6 +853,121 @@ Link: ${window.location.href}`;
           </section>
         )}
       </div>
+
+      {/* Size Guide Modal (Nigerian / UK / EU) */}
+      {sizeGuideOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Size Guide"
+          onClick={() => setSizeGuideOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg overflow-hidden rounded-3xl border border-stone-200 bg-[#FFFDF9] p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-stone-200/80 pb-4">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-dark">
+                  House of Althea
+                </p>
+                <h2 className="text-2xl font-semibold text-stone-900" style={serif}>
+                  Size Guide (NG / UK / EU)
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSizeGuideOpen(false)}
+                aria-label="Close size guide"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:bg-stone-200"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              {[
+                { id: "clothes", label: "Clothing" },
+                { id: "shoes", label: "Footwear" },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSizeTab(tab.id)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                    sizeTab === tab.id
+                      ? "bg-stone-900 text-[#F8EEDF]"
+                      : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              {sizeTab === "clothes" ? (
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
+                    <tr>
+                      <th className="py-2.5 pr-3">NG</th>
+                      <th className="py-2.5 pr-3">UK</th>
+                      <th className="py-2.5 pr-3">EU</th>
+                      <th className="py-2.5 pr-3">US</th>
+                      <th className="py-2.5 pr-3">Chest / Bust</th>
+                      <th className="py-2.5">Waist</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 text-stone-800">
+                    {CLOTHES_SIZES.map((row) => (
+                      <tr key={row.ng}>
+                        <td className="py-2.5 pr-3 font-semibold text-gold-dark">
+                          {row.ng}
+                        </td>
+                        <td className="py-2.5 pr-3">{row.uk}</td>
+                        <td className="py-2.5 pr-3">{row.eu}</td>
+                        <td className="py-2.5 pr-3">{row.us}</td>
+                        <td className="py-2.5 pr-3">{row.chest}</td>
+                        <td className="py-2.5">{row.waist}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
+                    <tr>
+                      <th className="py-2.5 pr-3">NG</th>
+                      <th className="py-2.5 pr-3">UK</th>
+                      <th className="py-2.5 pr-3">EU</th>
+                      <th className="py-2.5 pr-3">US</th>
+                      <th className="py-2.5">Foot Length</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 text-stone-800">
+                    {SHOE_SIZES.map((row) => (
+                      <tr key={row.ng}>
+                        <td className="py-2.5 pr-3 font-semibold text-gold-dark">
+                          {row.ng}
+                        </td>
+                        <td className="py-2.5 pr-3">{row.uk}</td>
+                        <td className="py-2.5 pr-3">{row.eu}</td>
+                        <td className="py-2.5 pr-3">{row.us}</td>
+                        <td className="py-2.5">{row.cm}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <p className="mt-4 text-[11px] leading-relaxed text-stone-500">
+              Need a custom fit? Tap <strong>Order Now</strong> to share your exact measurements with our Lagos atelier on WhatsApp.
+            </p>
+          </div>
+        </div>
+      )}
     </main>
   );
 };

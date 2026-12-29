@@ -119,10 +119,9 @@ const Admin = () => {
   const [orderFilter, setOrderFilter] = useState("All");
   const [updatingOrderId, setUpdatingOrderId] = useState("");
 
-  // Add product state
+  // Add product state (up to 4 gallery photos)
   const [product, setProduct] = useState(EMPTY_PRODUCT);
-  const [image, setImage] = useState(null);
-  const [preview, setPreview] = useState(null);
+  const [galleryImages, setGalleryImages] = useState([]);
   const [saving, setSaving] = useState(false);
 
   // Edit product modal state
@@ -334,24 +333,37 @@ const Admin = () => {
   };
 
   const handleImageChange = (e) => {
-    const selectedImage = e.target.files?.[0];
-    if (selectedImage) {
-      setImage(selectedImage);
-      setPreview(URL.createObjectURL(selectedImage));
-    }
+    const files = Array.from(e.target.files || []).filter((f) =>
+      f.type.startsWith("image/")
+    );
+    if (files.length === 0) return;
+
+    setGalleryImages((prev) => {
+      const remaining = Math.max(0, 4 - prev.length);
+      const added = files.slice(0, remaining).map((file) => ({
+        file,
+        preview: URL.createObjectURL(file),
+        name: file.name,
+      }));
+      return [...prev, ...added];
+    });
+    e.target.value = "";
+  };
+
+  const removeGalleryImage = (index) => {
+    setGalleryImages((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const clearProductForm = () => {
     setProduct(EMPTY_PRODUCT);
-    setImage(null);
-    setPreview(null);
+    setGalleryImages([]);
   };
 
   const handleAddProduct = async (e) => {
     e.preventDefault();
 
-    if (!image) {
-      showMessage("Please select a product image", "error");
+    if (galleryImages.length === 0) {
+      showMessage("Please select at least 1 product image", "error");
       return;
     }
 
@@ -359,28 +371,33 @@ const Admin = () => {
       setSaving(true);
       const authHeaders = { Authorization: `Bearer ${adminToken}` };
 
-      // 1. Upload image to Cloudinary
-      const formData = new FormData();
-      formData.append("image", image);
+      // 1. Upload 1-4 images to Cloudinary in parallel
+      const uploadedUrls = await Promise.all(
+        galleryImages.map(async (item) => {
+          const formData = new FormData();
+          formData.append("image", item.file);
 
-      const uploadRes = await fetch(`${API_URL}/api/upload`, {
-        method: "POST",
-        headers: authHeaders,
-        body: formData,
-      });
+          const uploadRes = await fetch(`${API_URL}/api/upload`, {
+            method: "POST",
+            headers: authHeaders,
+            body: formData,
+          });
 
-      const uploadData = await uploadRes.json().catch(() => ({}));
+          const uploadData = await uploadRes.json().catch(() => ({}));
 
-      if (uploadRes.status === 401 || uploadRes.status === 403) {
-        handleLogout("Session expired. Please sign in again.");
-        return;
-      }
+          if (uploadRes.status === 401 || uploadRes.status === 403) {
+            throw new Error("AUTH_EXPIRED");
+          }
 
-      if (!uploadRes.ok) {
-        throw new Error(uploadData.message || "Image upload failed");
-      }
+          if (!uploadRes.ok || !uploadData.imageUrl) {
+            throw new Error(uploadData.message || "Image upload failed");
+          }
 
-      // 2. Save product
+          return uploadData.imageUrl;
+        })
+      );
+
+      // 2. Save product with cover image + full gallery array
       const productRes = await fetch(`${API_URL}/api/products`, {
         method: "POST",
         headers: {
@@ -392,7 +409,8 @@ const Admin = () => {
           price: Number(product.price),
           description: product.description.trim(),
           category: product.category,
-          image: uploadData.imageUrl,
+          image: uploadedUrls[0],
+          images: uploadedUrls,
         }),
       });
 
@@ -407,6 +425,10 @@ const Admin = () => {
       await fetchDashboardData();
       setActiveTab("products");
     } catch (err) {
+      if (err.message === "AUTH_EXPIRED") {
+        handleLogout("Session expired. Please sign in again.");
+        return;
+      }
       showMessage(err.message || "Failed to add product", "error");
     } finally {
       setSaving(false);
@@ -550,8 +572,7 @@ const Admin = () => {
       description: item.description || "",
       category: item.category || "Others",
     });
-    setImage(null);
-    setPreview(null);
+    setGalleryImages([]);
     setActiveTab("add");
     showMessage("Details copied — upload an image to publish");
   };
@@ -1462,38 +1483,66 @@ const Admin = () => {
                   </div>
 
                   <div>
-                    <span className="block text-xs font-medium text-stone-700">
-                      Product Image
-                    </span>
-                    <div className="relative mt-1.5 flex min-h-[290px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-200 bg-[#FAF9F6] p-6 text-center transition hover:border-gold">
-                      {preview ? (
-                        <img
-                          src={preview}
-                          alt="Product preview"
-                          className="h-[250px] w-full rounded-xl object-contain"
-                        />
-                      ) : (
-                        <>
-                          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
-                            <ImagePlus size={22} />
-                          </span>
-                          <p className="mt-3 text-sm font-medium text-stone-800">
-                            Tap to upload image
-                          </p>
-                          <p className="mt-1 text-xs text-stone-400">
-                            PNG, JPG, or WEBP · Max 5MB
-                          </p>
-                        </>
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageChange}
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                      />
+                    <div className="flex items-center justify-between">
+                      <span className="block text-xs font-medium text-stone-700">
+                        Product Photos (1–4: front, back, close-up)
+                      </span>
+                      <span className="text-[11px] font-medium text-stone-400">
+                        {galleryImages.length} / 4 selected
+                      </span>
                     </div>
-                    {image && (
-                      <p className="mt-2 text-xs text-stone-500">Selected: {image.name}</p>
+
+                    {galleryImages.length > 0 && (
+                      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        {galleryImages.map((item, idx) => (
+                          <div
+                            key={`${item.name}-${idx}`}
+                            className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-stone-200 bg-[#FAF9F6]"
+                          >
+                            <img
+                              src={item.preview}
+                              alt={`Product ${idx + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                            {idx === 0 && (
+                              <span className="absolute left-1.5 top-1.5 rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-gold">
+                                Cover
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeGalleryImage(idx)}
+                              aria-label="Remove photo"
+                              className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white transition hover:bg-red-600"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {galleryImages.length < 4 && (
+                      <div className="relative mt-2.5 flex min-h-[190px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-200 bg-[#FAF9F6] p-6 text-center transition hover:border-gold">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
+                          <ImagePlus size={20} />
+                        </span>
+                        <p className="mt-3 text-sm font-medium text-stone-800">
+                          {galleryImages.length === 0
+                            ? "Tap to upload 1–4 product photos"
+                            : `Add up to ${4 - galleryImages.length} more photo${4 - galleryImages.length > 1 ? "s" : ""}`}
+                        </p>
+                        <p className="mt-1 text-xs text-stone-400">
+                          PNG, JPG, or WEBP · Select multiple at once
+                        </p>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={handleImageChange}
+                          className="absolute inset-0 cursor-pointer opacity-0"
+                        />
+                      </div>
                     )}
                   </div>
                 </div>

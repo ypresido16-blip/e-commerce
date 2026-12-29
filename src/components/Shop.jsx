@@ -1,10 +1,23 @@
 import { useState } from "react"
 import { useOutletContext, useNavigate } from "react-router-dom"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, ArrowUpDown } from "lucide-react"
 import ProductGrid from "./ProductGrid"
 import tailor from "../assets/tailor.jpg"
 
 const FILTERS = ["All", "Clothes", "Shoes", "Bags", "Others"]
+
+const PRICE_RANGES = [
+  { id: "all", label: "All Prices" },
+  { id: "under-25k", label: "Under ₦25k" },
+  { id: "25k-60k", label: "₦25k – ₦60k" },
+  { id: "over-60k", label: "₦60k+" },
+]
+
+const SORT_OPTIONS = [
+  { id: "newest", label: "Newest" },
+  { id: "price-asc", label: "Price: Low to High" },
+  { id: "price-desc", label: "Price: High to Low" },
+]
 
 const Shop = () => {
   const {
@@ -17,8 +30,10 @@ const Shop = () => {
     toggleWishlist
   } = useOutletContext()
   const navigate = useNavigate()
-  
+
   const [activeFilter, setActiveFilter] = useState("All")
+  const [sortBy, setSortBy] = useState("newest")
+  const [priceRange, setPriceRange] = useState("all")
 
   return (
     <div className="flex min-h-screen flex-col bg-black md:px-6 lg:px-10">
@@ -41,9 +56,8 @@ const Shop = () => {
         </h1>
       </div>
 
-  
-      <div className="relative    h-65 md:h-72">
-        <img src={tailor} alt="" className="h-full   w-full   object-cover" />
+      <div className="relative h-65 md:h-72">
+        <img src={tailor} alt="" className="h-full w-full object-cover" />
 
         <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-emerald-950/90 to-emerald-950/40 px-4 pb-4 md:px-8">
           <h2
@@ -59,15 +73,16 @@ const Shop = () => {
       </div>
 
       <div className="relative -mt-6 flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-28">
-
-      
+        {/* Category Pills */}
         <div className="flex gap-2 overflow-x-auto px-3 pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-8">
           {FILTERS.map((filter) => (
             <button
               key={filter}
               onClick={() => setActiveFilter(filter)}
-              className={`shrink-0 rounded-full px-5 py-2 text-sm ${
-                filter === activeFilter ? "bg-gold text-white" : "bg-white/70 text-stone-800"
+              className={`shrink-0 rounded-full px-5 py-2 text-sm transition ${
+                filter === activeFilter
+                  ? "bg-gold font-medium text-white"
+                  : "bg-white/70 text-stone-800 hover:bg-white"
               }`}
             >
               {filter}
@@ -75,9 +90,47 @@ const Shop = () => {
           ))}
         </div>
 
+        {/* Price-Range Filter & Sort Bar */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 px-3 md:px-8">
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {PRICE_RANGES.map((range) => (
+              <button
+                key={range.id}
+                type="button"
+                onClick={() => setPriceRange(range.id)}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  priceRange === range.id
+                    ? "border-stone-900 bg-stone-900 text-[#F8EEDF]"
+                    : "border-stone-300/80 bg-white/60 text-stone-700 hover:border-gold hover:bg-white"
+                }`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="inline-flex items-center gap-1.5 rounded-full border border-stone-300/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-stone-800">
+            <ArrowUpDown size={13} className="text-gold-dark" />
+            <select
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="bg-transparent pr-1 text-xs font-medium text-stone-800 outline-none"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         <ProductGrid
           shopLayout
           activeCategory={activeFilter}
+          sortBy={sortBy}
+          priceRange={priceRange}
           searchTerm={searchTerm}
           addToCart={addToCart}
           increaseQty={increaseQty}

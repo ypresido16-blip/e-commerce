@@ -100,11 +100,23 @@ const resetPasswordSchema = z.object({
     .max(128),
 });
 
+const addressItemSchema = z.object({
+  id: z.string().trim().max(80).optional(),
+  label: z.string().trim().min(1, "Address label is required").max(40),
+  fullName: z.string().trim().min(1, "Recipient name is required").max(120),
+  phone: z.string().trim().min(4, "Phone number is required").max(40),
+  street: z.string().trim().min(3, "Street address is required").max(240),
+  city: z.string().trim().min(1, "City is required").max(80),
+  state: z.string().trim().max(80).optional().default(""),
+  isDefault: z.boolean().optional().default(false),
+});
+
 const updateProfileSchema = z.object({
   name: z.string().trim().min(1, "Name cannot be empty").max(120).optional(),
   phone: z.string().trim().max(40).optional(),
   size: z.string().trim().max(40).optional(),
   city: z.string().trim().max(80).optional(),
+  addresses: z.array(addressItemSchema).max(10).optional(),
 });
 
 const createProductSchema = z.object({
@@ -112,10 +124,16 @@ const createProductSchema = z.object({
   price: z.coerce.number().min(0, "Price must be 0 or greater"),
   description: z.string().trim().max(2000).optional().default(""),
   image: z.string().trim().min(1, "Product image is required"),
+  images: z.array(z.string().trim().min(1)).max(4).optional().default([]),
   category: z.string().trim().min(1).max(60).optional().default("Others"),
 });
 
 const updateProductSchema = createProductSchema.partial();
+
+const createReviewSchema = z.object({
+  rating: z.coerce.number().int().min(1, "Rating must be 1 to 5").max(5, "Rating must be 1 to 5"),
+  comment: z.string().trim().min(3, "Please write a short review (at least 3 characters)").max(800),
+});
 
 const formatZodError = (error: z.ZodError): string => {
   const first = error.issues[0];
@@ -343,6 +361,11 @@ const productSchema = new mongoose.Schema(
       required: true,
     },
 
+    images: {
+      type: [String],
+      default: [],
+    },
+
     category: {
       type: String,
       default: "Others",
@@ -356,6 +379,20 @@ const productSchema = new mongoose.Schema(
 const Product = mongoose.model("Product", productSchema);
 
 // MongoDB user schema
+const addressSubSchema = new mongoose.Schema(
+  {
+    id: { type: String, trim: true },
+    label: { type: String, required: true, trim: true },
+    fullName: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    street: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    state: { type: String, default: "", trim: true },
+    isDefault: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -394,6 +431,10 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    addresses: {
+      type: [addressSubSchema],
+      default: [],
+    },
   },
   {
     timestamps: true,
@@ -401,6 +442,48 @@ const userSchema = new mongoose.Schema(
 );
 
 const User = mongoose.model("User", userSchema);
+
+// Product reviews schema
+const reviewSchema = new mongoose.Schema(
+  {
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+      index: true,
+    },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    userName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    rating: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 5,
+    },
+    comment: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    verifiedBuyer: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { timestamps: true }
+);
+
+reviewSchema.index({ productId: 1, userId: 1 }, { unique: true });
+
+const Review = mongoose.model("Review", reviewSchema);
 
 // Password reset code schema (auto-expires via TTL index)
 const passwordResetSchema = new mongoose.Schema(
@@ -445,6 +528,7 @@ const sanitizeUser = (user: {
   phone?: string;
   size?: string;
   city?: string;
+  addresses?: unknown[];
   createdAt?: Date;
 }) => ({
   id: String(user._id),
@@ -454,6 +538,7 @@ const sanitizeUser = (user: {
   phone: user.phone || "",
   size: user.size || "",
   city: user.city || "",
+  addresses: Array.isArray(user.addresses) ? user.addresses : [],
   createdAt: user.createdAt,
 });
 
@@ -1318,7 +1403,15 @@ app.post("/api/products", requireAdmin, async (req, res) => {
       });
     }
 
-    const newProduct = await Product.create(parsed.data);
+    const gallery = Array.from(
+      new Set([parsed.data.image, ...(parsed.data.images || [])].filter(Boolean))
+    ).slice(0, 4);
+
+    const newProduct = await Product.create({
+      ...parsed.data,
+      image: gallery[0] || parsed.data.image,
+      images: gallery,
+    });
 
     return res.status(201).json(newProduct);
   } catch (error) {
@@ -1342,7 +1435,17 @@ app.put("/api/products/:id", requireAdmin, async (req, res) => {
 
     const updates = Object.fromEntries(
       Object.entries(parsed.data).filter(([, value]) => value !== undefined)
-    );
+    ) as Record<string, unknown>;
+
+    if (Array.isArray(updates.images)) {
+      const normalized = Array.from(
+        new Set((updates.images as string[]).filter(Boolean))
+      ).slice(0, 4);
+      updates.images = normalized;
+      if (!updates.image && normalized[0]) {
+        updates.image = normalized[0];
+      }
+    }
 
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
@@ -1366,6 +1469,96 @@ app.put("/api/products/:id", requireAdmin, async (req, res) => {
     return res.status(400).json({
       message: "Failed to update product",
     });
+  }
+});
+
+// Get product reviews (public)
+app.get("/api/products/:id/reviews", async (req, res) => {
+  try {
+    const productId = String(req.params.id || "");
+    if (!mongoose.isValidObjectId(productId)) {
+      return res.status(200).json({ reviews: [], averageRating: 0, totalReviews: 0 });
+    }
+
+    const reviews = await Review.find({ productId }).sort({ createdAt: -1 });
+    const totalReviews = reviews.length;
+    const averageRating =
+      totalReviews > 0
+        ? Number(
+            (
+              reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
+              totalReviews
+            ).toFixed(1)
+          )
+        : 0;
+
+    return res.status(200).json({ reviews, averageRating, totalReviews });
+  } catch (error) {
+    console.error("Fetch reviews error:", error);
+    return res.status(500).json({ message: "Failed to load reviews" });
+  }
+});
+
+// Submit or update a product review (signed-in users)
+app.post("/api/products/:id/reviews", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    if (!req.user || req.user.sub === "env-admin") {
+      return res.status(403).json({ message: "Please sign in with a customer account to leave a review." });
+    }
+
+    const productId = String(req.params.id || "");
+    if (!mongoose.isValidObjectId(productId)) {
+      return res.status(400).json({ message: "Invalid product ID" });
+    }
+
+    const parsed = createReviewSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: formatZodError(parsed.error) });
+    }
+
+    const productExists = await Product.exists({ _id: productId });
+    if (!productExists) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    // Check if an orders collection exists with a completed/delivered order for this user & product
+    let verifiedBuyer = false;
+    try {
+      const ordersColl = mongoose.connection.db?.collection("orders");
+      if (ordersColl) {
+        const match = await ordersColl.findOne({
+          $or: [
+            { userId: req.user.sub },
+            { userEmail: req.user.email },
+            { email: req.user.email },
+          ],
+          status: { $in: ["delivered", "completed", "Delivered", "Completed"] },
+          "items.productId": productId,
+        });
+        verifiedBuyer = Boolean(match);
+      }
+    } catch {
+      verifiedBuyer = false;
+    }
+
+    const review = await Review.findOneAndUpdate(
+      { productId, userId: req.user.sub },
+      {
+        userName: req.user.name || "Customer",
+        rating: parsed.data.rating,
+        comment: parsed.data.comment,
+        verifiedBuyer,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    return res.status(201).json({
+      message: "Review saved",
+      review,
+    });
+  } catch (error) {
+    console.error("Create review error:", error);
+    return res.status(500).json({ message: "Failed to save review" });
   }
 });
 
