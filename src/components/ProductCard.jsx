@@ -22,6 +22,30 @@ const getSizesForCategory = (category = "") => {
   return ["One Size"];
 };
 
+const RECENTLY_VIEWED_KEY = "hoa-recently-viewed";
+
+const recordRecentlyViewed = (product) => {
+  try {
+    const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    const withoutCurrent = safeList.filter((item) => item?._id !== product?._id);
+    const entry = {
+      _id: product._id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      category: product.category || "Others",
+    };
+    localStorage.setItem(
+      RECENTLY_VIEWED_KEY,
+      JSON.stringify([entry, ...withoutCurrent].slice(0, 8))
+    );
+  } catch {
+    // ignore storage errors
+  }
+};
+
 const ProductCard = ({
   product,
   onAddToCart,
@@ -35,6 +59,17 @@ const ProductCard = ({
   const navigate = useNavigate();
   const originalPrice = Number(product.price);
   const totalPrice = originalPrice * cartQty;
+
+  const hasStockField = typeof product.stock === "number";
+  const isOutOfStock = hasStockField && product.stock <= 0;
+  const isLowStock = hasStockField && product.stock > 0 && product.stock <= 3;
+  const swatches = useMemo(
+    () =>
+      Array.isArray(product.colors)
+        ? product.colors.filter(Boolean).slice(0, 4)
+        : [],
+    [product.colors]
+  );
 
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [qvImageIdx, setQvImageIdx] = useState(0);
@@ -53,6 +88,7 @@ const ProductCard = ({
   }, [product.image, product.images]);
 
   const openDetail = () => {
+    recordRecentlyViewed(product);
     navigate(`/product/${product._id}`, { state: { product } });
   };
 
@@ -134,6 +170,7 @@ const ProductCard = ({
 
   const openQuickView = (e) => {
     e.stopPropagation();
+    recordRecentlyViewed(product);
     setQvImageIdx(0);
     setSelectedSize(availableSizes[0] || "One Size");
     setQuickViewOpen(true);
@@ -154,7 +191,7 @@ const ProductCard = ({
               openDetail();
             }
           }}
-          className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-white/60 md:rounded-none"
+          className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-[#EFECE6] md:rounded-none"
         >
 
           <img
@@ -162,8 +199,22 @@ const ProductCard = ({
             alt={product.name}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${
+              isOutOfStock ? "opacity-65 grayscale-[25%]" : ""
+            }`}
           />
+
+          {/* Honest stock indicator (only when real stock count exists) */}
+          {isOutOfStock && (
+            <span className="pointer-events-none absolute left-2 bottom-12 z-10 rounded-full bg-stone-900/90 px-2.5 py-1 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-[#F8EEDF] md:bottom-2 md:left-2">
+              Out of Stock
+            </span>
+          )}
+          {!isOutOfStock && isLowStock && (
+            <span className="pointer-events-none absolute left-2 bottom-12 z-10 rounded-full bg-[#F8EEDF]/95 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-stone-900 shadow-xs ring-1 ring-gold/40 md:bottom-12">
+              {product.stock} left
+            </span>
+          )}
 
           {/* Quick View */}
           <button
@@ -217,13 +268,30 @@ const ProductCard = ({
 
             <button
               ref={pillRef}
-              onClick={() => !inCart && onAddToCart(product)}
-              aria-label={inCart ? `${cartQty} in bag` : "Add to bag"}
-              className="relative z-10 flex h-9 w-full items-center justify-center overflow-hidden rounded-full bg-white/90 text-xs font-medium text-black shadow-md"
+              disabled={isOutOfStock}
+              onClick={() => !inCart && !isOutOfStock && onAddToCart(product)}
+              aria-label={
+                isOutOfStock
+                  ? "Out of stock"
+                  : inCart
+                    ? `${cartQty} in bag`
+                    : "Add to bag"
+              }
+              className={`relative z-10 flex h-9 w-full items-center justify-center overflow-hidden rounded-full text-xs font-medium shadow-md ${
+                isOutOfStock
+                  ? "cursor-not-allowed bg-stone-200 text-stone-500"
+                  : "bg-white/90 text-black"
+              }`}
             >
               <span ref={wordsRef} className="flex items-center gap-1 whitespace-nowrap">
-                <Plus size={14} />
-                Add to Bag
+                {isOutOfStock ? (
+                  "Sold Out"
+                ) : (
+                  <>
+                    <Plus size={14} />
+                    Add to Bag
+                  </>
+                )}
               </span>
               <span
                 ref={countRef}
@@ -287,6 +355,30 @@ const ProductCard = ({
           <p className="whitespace-nowrap text-sm font-bold text-stone-900 md:text-sm md:font-semibold md:text-gold">
             ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}
           </p>
+        </div>
+
+        {/* Quick fabric / availability cue + real color swatches */}
+        <div className="mt-1 flex items-center justify-between gap-2 px-1">
+          <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.12em] text-stone-500">
+            {isOutOfStock
+              ? "Out of Stock"
+              : [product.fabric, isLowStock ? `${product.stock} left` : "Ready to Ship"]
+                  .filter(Boolean)
+                  .join(" · ")}
+          </p>
+
+          {swatches.length > 0 && (
+            <div className="flex shrink-0 items-center gap-1" aria-label="Available colors">
+              {swatches.map((color, idx) => (
+                <span
+                  key={`${color}-${idx}`}
+                  title={color}
+                  className="h-2.5 w-2.5 rounded-full border border-stone-300/90"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {product.description && (

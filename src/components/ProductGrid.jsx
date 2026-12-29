@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { Link } from "react-router-dom";
 import ProductCard from "./ProductCard";
 import ClothLoader from "./ClothLoader";
 import classicSneakers from "../assets/classicsneakers.jpg";
@@ -7,12 +8,13 @@ import jacket from "../assets/jacket.jpg";
 import sneakers from "../assets/sneakers.jpg";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { X } from "lucide-react";
+import { MessageCircle, Sparkles, X } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const API_URL = "https://e-commerce-9jtc.onrender.com";
 const WHATSAPP_NUMBER = "2348066131958";
+const RECENTLY_VIEWED_KEY = "hoa-recently-viewed";
 const CATEGORIES = ["Clothes", "Bags", "Shoes", "Others"];
 
 const productImages = {
@@ -20,6 +22,16 @@ const productImages = {
   "backpack.jpg": backpack,
   "jacket.jpg": jacket,
   "classicsneakers.jpg": classicSneakers,
+};
+
+const loadRecentlyViewed = () => {
+  try {
+    const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.slice(0, 4) : [];
+  } catch {
+    return [];
+  }
 };
 
 const ProductGrid = ({
@@ -37,6 +49,7 @@ const ProductGrid = ({
 }) => {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
+  const [recentlyViewed] = useState(loadRecentlyViewed);
   const gridRef = useRef(null);
 
   const loadProducts = useCallback(() => {
@@ -60,8 +73,26 @@ const ProductGrid = ({
   }, []);
 
   useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
+    let cancelled = false;
+    fetch(`${API_URL}/api/products`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch products");
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setProducts(data);
+          setStatus("ready");
+        }
+      })
+      .catch((error) => {
+        console.error("Error fetching products:", error);
+        if (!cancelled) setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Product scroll animation
   useEffect(() => {
@@ -209,9 +240,42 @@ Total: ₦${totalPrice.toLocaleString()}`;
   return (
     <div id="shop" ref={gridRef} className="bg-[#F8EEDF] py-3 md:py-6">
       {sections.length === 0 && (
-        <p className="px-6 py-20 text-center text-gray-500">
-          {term ? `No products found for "${searchTerm}".` : activeCategory === "All" ? "No products yet." : `Nothing in ${activeCategory} yet.`}
-        </p>
+        <div className="mx-3 my-8 rounded-3xl border border-stone-300/80 bg-[#FFFDF8] px-6 py-12 text-center shadow-[0_8px_24px_rgba(28,25,23,0.04)] md:mx-8">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
+            <Sparkles size={19} />
+          </span>
+          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-gold-dark">
+            {term ? "Search Results" : "Coming Soon"}
+          </p>
+          <h3
+            className="mt-1.5 text-2xl font-medium text-stone-900 md:text-3xl"
+            style={{ fontFamily: "Cormorant Garamond, serif" }}
+          >
+            {term
+              ? `No matches for "${searchTerm}"`
+              : activeCategory === "All"
+                ? "New Collection Arriving Soon"
+                : `${activeCategory} Collection Coming Soon`}
+          </h3>
+          <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-stone-500 sm:text-sm">
+            {term
+              ? "Try a different keyword or browse our available categories."
+              : "Our artisans are finishing the next small-batch release. Message our concierge to reserve a piece early."}
+          </p>
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+              `Hello House of Althea, please notify me when the ${
+                activeCategory !== "All" ? activeCategory : "new"
+              } collection drops.`
+            )}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-stone-900 px-5 py-2.5 text-xs font-medium text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+          >
+            <MessageCircle size={15} />
+            Notify Me on WhatsApp
+          </a>
+        </div>
       )}
 
 
@@ -249,6 +313,55 @@ Total: ₦${totalPrice.toLocaleString()}`;
           </div>
         ))}
       </div>
+
+      {/* Recently Viewed Strip (from localStorage) */}
+      {recentlyViewed.length > 0 && !term && (
+        <section className="mt-6 border-t border-stone-300/60 px-3 pt-7 pb-4 md:px-8 md:pt-10">
+          <div className="mb-4 flex items-end justify-between">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-dark">
+                Pick up where you left off
+              </p>
+              <h2
+                className="mt-0.5 text-xl font-semibold text-stone-900 md:text-2xl"
+                style={{ fontFamily: "Cormorant Garamond, serif" }}
+              >
+                Recently Viewed
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex gap-3 overflow-x-auto pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4 md:gap-4 md:overflow-visible">
+            {recentlyViewed.map((item) => (
+              <Link
+                key={item._id}
+                to={`/product/${item._id}`}
+                state={{ product: item }}
+                className="group flex w-[42%] shrink-0 snap-start flex-col md:w-auto"
+              >
+                <div className="aspect-[3/4] overflow-hidden rounded-xl bg-[#EFECE6] md:rounded-lg">
+                  <img
+                    src={productImages[item.image] || item.image}
+                    alt={item.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <p
+                  className="mt-2 truncate text-sm text-stone-900 transition group-hover:text-gold-dark"
+                  style={{ fontFamily: "Cormorant Garamond, serif" }}
+                >
+                  {item.name}
+                </p>
+                <p className="text-xs font-semibold text-stone-600 tabular-nums">
+                  ₦{Number(item.price || 0).toLocaleString()}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };
