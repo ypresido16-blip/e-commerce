@@ -88,7 +88,7 @@ const ProductGrid = ({
     }, gridRef);
 
     return () => ctx.revert();
-  }, [products, status, activeCategory]);
+  }, [products, status, activeCategory, shopLayout, sortBy, priceRange, searchTerm]);
 
   const getCartQty = (product) => {
     return cart.find((item) => item._id === product._id)?.qty || 0;

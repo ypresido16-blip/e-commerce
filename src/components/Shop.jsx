@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useOutletContext, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeft, ArrowUpDown } from "lucide-react"
 import ProductGrid from "./ProductGrid"
@@ -31,6 +31,7 @@ const Shop = () => {
   } = useOutletContext()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
+  const pillRefs = useRef({})
 
   const getValidCategory = (raw) => {
     if (!raw) return "All"
@@ -48,6 +49,14 @@ const Shop = () => {
     const paramFilter = getValidCategory(searchParams.get("category"))
     setActiveFilter(paramFilter)
   }, [searchParams])
+
+  useEffect(() => {
+    pillRefs.current[activeFilter]?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    })
+  }, [activeFilter])
 
   const handleSelectFilter = (filter) => {
     setActiveFilter(filter)
@@ -103,8 +112,11 @@ const Shop = () => {
           {FILTERS.map((filter) => (
             <button
               key={filter}
+              ref={(el) => {
+                pillRefs.current[filter] = el
+              }}
               onClick={() => handleSelectFilter(filter)}
-              className={`shrink-0 rounded-full px-5 py-2 text-sm transition ${
+              className={`shrink-0 rounded-full px-4 py-2 text-sm transition md:px-5 ${
                 filter === activeFilter
                   ? "bg-gold font-medium text-white"
                   : "bg-white/70 text-stone-800 hover:bg-white"
