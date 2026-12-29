@@ -136,17 +136,40 @@ const Layout = () => {
     )
   }
 
-  const increaseQty = (product) => addToCart(product)
+  const increaseQty = (product) => {
+    const incomingKey = getCartKey(product)
+    if (product.selectedSize) {
+      addToCart(product)
+      return
+    }
+    setCart((prev) => {
+      const exactIdx = prev.findIndex((item) => getCartKey(item) === incomingKey)
+      const fallbackIdx =
+        exactIdx !== -1 ? exactIdx : prev.findIndex((item) => item._id === product._id)
+      if (fallbackIdx === -1) {
+        return [...prev, { ...product, qty: 1 }]
+      }
+      return prev.map((item, idx) =>
+        idx === fallbackIdx ? { ...item, qty: item.qty + 1 } : item
+      )
+    })
+  }
 
   const decreaseQty = (product) => {
     const targetKey = getCartKey(product)
-    setCart((prev) =>
-      prev.flatMap((item) => {
-        if (getCartKey(item) !== targetKey) return [item]
+    setCart((prev) => {
+      const exactIdx = prev.findIndex((item) => getCartKey(item) === targetKey)
+      const targetIdx =
+        exactIdx !== -1 || product.selectedSize
+          ? exactIdx
+          : prev.findIndex((item) => item._id === product._id)
+      if (targetIdx === -1) return prev
+      return prev.flatMap((item, idx) => {
+        if (idx !== targetIdx) return [item]
         if (item.qty <= 1) return []
         return [{ ...item, qty: item.qty - 1 }]
       })
-    )
+    })
   }
 
   const toggleWishlist = (product) => {

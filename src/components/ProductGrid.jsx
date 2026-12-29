@@ -91,7 +91,9 @@ const ProductGrid = ({
   }, [products, status, activeCategory, shopLayout, sortBy, priceRange, searchTerm]);
 
   const getCartQty = (product) => {
-    return cart.find((item) => item._id === product._id)?.qty || 0;
+    return cart
+      .filter((item) => item._id === product._id)
+      .reduce((sum, item) => sum + (item.qty || 0), 0);
   };
 
   const isWishlisted = (product) => {

@@ -199,7 +199,7 @@ const ProductCard = ({
               ref={minusRef}
               onClick={() => decreaseQty(product)}
               aria-label="Decrease quantity"
-              className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-black text-white shadow-md"
+              className="absolute top-0 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black text-white shadow-md"
               style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
             >
               <Minus size={16} />
@@ -209,7 +209,7 @@ const ProductCard = ({
               ref={plusRef}
               onClick={() => increaseQty(product)}
               aria-label="Increase quantity"
-              className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md"
+              className="absolute top-0 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md"
               style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
             >
               <Plus size={16} />
@@ -444,7 +444,7 @@ const ProductCard = ({
                     <div className="flex h-11 items-center justify-between rounded-full bg-stone-100 px-3">
                       <button
                         type="button"
-                        onClick={() => decreaseQty(product)}
+                        onClick={() => decreaseQty({ ...product, selectedSize })}
                         className="p-1 text-stone-800 hover:text-gold"
                       >
                         <Minus size={14} />
@@ -452,7 +452,7 @@ const ProductCard = ({
                       <span className="text-xs font-semibold tabular-nums">{cartQty} in bag</span>
                       <button
                         type="button"
-                        onClick={() => increaseQty(product)}
+                        onClick={() => increaseQty({ ...product, selectedSize })}
                         className="p-1 text-stone-800 hover:text-gold"
                       >
                         <Plus size={14} />

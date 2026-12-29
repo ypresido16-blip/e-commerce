@@ -595,7 +595,7 @@ Link: ${window.location.href}`;
                 <div className="flex h-12 items-center justify-between rounded-full bg-stone-100 px-3 text-stone-900">
                   <button
                     type="button"
-                    onClick={() => decreaseQty?.(product)}
+                    onClick={() => decreaseQty?.({ ...product, selectedSize: activeSize })}
                     aria-label="Decrease quantity"
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-xs transition hover:text-gold active:scale-90"
                   >
@@ -606,7 +606,7 @@ Link: ${window.location.href}`;
                   </span>
                   <button
                     type="button"
-                    onClick={() => increaseQty?.(product)}
+                    onClick={() => increaseQty?.({ ...product, selectedSize: activeSize })}
                     aria-label="Increase quantity"
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-xs transition hover:text-gold active:scale-90"
                   >
