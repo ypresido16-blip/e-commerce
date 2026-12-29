@@ -18,6 +18,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShoppingBag,
   Trash2,
   Users,
   Wallet,
@@ -30,6 +31,7 @@ import {
   getStoredAdminToken,
   saveAdminSession,
 } from "../lib/auth";
+import { ORDER_STATUS_META } from "../lib/orders";
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
 import AdminLogin from "./AdminLogin";
 
@@ -106,6 +108,7 @@ const Admin = () => {
   // Data state
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState(null);
   const [dataLoading, setDataLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -113,6 +116,8 @@ const Admin = () => {
   const [productSort, setProductSort] = useState("newest"); // newest | price_desc | price_asc | name_asc
   const [customerFilter, setCustomerFilter] = useState("All");
   const [customerPage, setCustomerPage] = useState(1);
+  const [orderFilter, setOrderFilter] = useState("All");
+  const [updatingOrderId, setUpdatingOrderId] = useState("");
 
   // Add product state
   const [product, setProduct] = useState(EMPTY_PRODUCT);
@@ -147,6 +152,7 @@ const Admin = () => {
       setAdminToken("");
       setAdminUser(null);
       setCustomers([]);
+      setOrders([]);
       setStats(null);
       if (notice) setLoginError(notice);
     },
@@ -162,10 +168,11 @@ const Admin = () => {
       try {
         const authHeaders = { Authorization: `Bearer ${token}` };
 
-        const [productsRes, statsRes, usersRes] = await Promise.all([
+        const [productsRes, statsRes, usersRes, ordersRes] = await Promise.all([
           fetch(`${API_URL}/api/products`),
           fetch(`${API_URL}/api/admin/stats`, { headers: authHeaders }),
           fetch(`${API_URL}/api/admin/users`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/admin/orders`, { headers: authHeaders }),
         ]);
 
         if (statsRes.status === 401 || statsRes.status === 403) {
@@ -186,6 +193,11 @@ const Admin = () => {
           const usersData = await usersRes.json().catch(() => []);
           setCustomers(Array.isArray(usersData) ? usersData : []);
         }
+
+        if (ordersRes.ok) {
+          const ordersData = await ordersRes.json().catch(() => []);
+          setOrders(Array.isArray(ordersData) ? ordersData : []);
+        }
       } catch {
         showMessage("Could not refresh store data", "error");
       } finally {
@@ -203,10 +215,11 @@ const Admin = () => {
 
     const loadInitial = async () => {
       try {
-        const [productsRes, statsRes, usersRes] = await Promise.all([
+        const [productsRes, statsRes, usersRes, ordersRes] = await Promise.all([
           fetch(`${API_URL}/api/products`),
           fetch(`${API_URL}/api/admin/stats`, { headers: authHeaders }),
           fetch(`${API_URL}/api/admin/users`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/admin/orders`, { headers: authHeaders }),
         ]);
 
         if (cancelled) return;
@@ -229,6 +242,11 @@ const Admin = () => {
           const usersData = await usersRes.json().catch(() => []);
           setCustomers(Array.isArray(usersData) ? usersData : []);
         }
+
+        if (!cancelled && ordersRes.ok) {
+          const ordersData = await ordersRes.json().catch(() => []);
+          setOrders(Array.isArray(ordersData) ? ordersData : []);
+        }
       } catch {
         if (!cancelled) showMessage("Could not load store data", "error");
       }
@@ -241,6 +259,41 @@ const Admin = () => {
       clearTimeout(timerRef.current);
     };
   }, [adminToken, handleLogout, showMessage]);
+
+  const handleUpdateOrderStatus = async (orderId, nextStatus) => {
+    if (!orderId) return;
+    setUpdatingOrderId(orderId);
+    try {
+      const res = await fetch(`${API_URL}/api/admin/orders/${orderId}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        handleLogout("Session expired. Please sign in again.");
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to update order status");
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o._id === orderId ? { ...o, status: nextStatus } : o
+        )
+      );
+      showMessage(`Order marked as ${ORDER_STATUS_META[nextStatus]?.label || nextStatus}`);
+    } catch (err) {
+      showMessage(err.message || "Could not update order status", "error");
+    } finally {
+      setUpdatingOrderId("");
+    }
+  };
 
   const handleAdminLogin = async (e) => {
     e.preventDefault();
@@ -574,8 +627,43 @@ const Admin = () => {
     showMessage("Product catalog exported as CSV");
   };
 
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((o) => {
+      const matchesStatus =
+        orderFilter === "All" || (o.status || "pending") === orderFilter;
+      const matchesQuery =
+        !q ||
+        (o.orderNumber || "").toLowerCase().includes(q) ||
+        (o.customer?.name || "").toLowerCase().includes(q) ||
+        (o.customer?.phone || "").toLowerCase().includes(q) ||
+        (o.customer?.state || "").toLowerCase().includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [orders, searchQuery, orderFilter]);
+
+  const handleExportOrders = () => {
+    downloadCsv(
+      "house-of-althea-orders.csv",
+      ["Order Number", "Customer", "Phone", "Fulfillment", "State", "Subtotal", "Delivery Fee", "Total", "Status"],
+      filteredOrders.map((o) => [
+        o.orderNumber,
+        o.customer?.name || "",
+        o.customer?.phone || "",
+        o.fulfillment || "delivery",
+        o.customer?.state || "",
+        o.subtotal || 0,
+        o.deliveryFee || 0,
+        o.total || 0,
+        o.status || "pending",
+      ])
+    );
+    showMessage("Orders exported as CSV");
+  };
+
   const navItems = [
     { id: "overview", label: "Overview", Icon: LayoutDashboard },
+    { id: "orders", label: "Orders", Icon: ShoppingBag, badge: orders.length },
     { id: "products", label: "Products", Icon: Package, badge: products.length },
     { id: "add", label: "Add Product", Icon: Plus },
     { id: "customers", label: "Customers", Icon: Users, badge: computedStats.totalUsers },
@@ -584,8 +672,13 @@ const Admin = () => {
   const tabMeta = {
     overview: {
       title: "Overview",
-      subtitle: "Snapshot of your House of Althea catalog and customer accounts.",
+      subtitle: "Snapshot of your House of Althea catalog, orders, and customer accounts.",
       badge: `${computedStats.totalProducts} items`,
+    },
+    orders: {
+      title: "Orders",
+      subtitle: "Manage incoming orders and update live delivery tracking statuses.",
+      badge: `${filteredOrders.length} shown`,
     },
     products: {
       title: "Products",
@@ -1607,6 +1700,175 @@ const Admin = () => {
                       </div>
                     </div>
                   </>
+                )}
+              </div>
+            </div>
+          )}
+          {/* ORDERS TAB */}
+          {activeTab === "orders" && (
+            <div className="space-y-5">
+              {/* Filter & Export toolbar */}
+              <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {["All", "pending", "confirmed", "processing", "shipped", "delivered", "cancelled"].map(
+                    (statusKey) => (
+                      <button
+                        key={statusKey}
+                        type="button"
+                        onClick={() => setOrderFilter(statusKey)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-medium capitalize transition ${
+                          orderFilter === statusKey
+                            ? "bg-stone-900 text-[#F8EEDF]"
+                            : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                        }`}
+                      >
+                        {statusKey === "All"
+                          ? "All"
+                          : ORDER_STATUS_META[statusKey]?.label || statusKey}
+                      </button>
+                    )
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 md:hidden">
+                    <Search
+                      size={14}
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search orders..."
+                      className="w-full rounded-full border border-stone-200 bg-[#FAF9F6] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-gold"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportOrders}
+                    disabled={filteredOrders.length === 0}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50 disabled:opacity-50"
+                  >
+                    <Download size={13} />
+                    Export CSV
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                {filteredOrders.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <ShoppingBag size={28} className="mx-auto text-stone-300" />
+                    <p className="mt-3 text-sm text-stone-400">
+                      {orders.length === 0
+                        ? "No orders placed yet."
+                        : "No orders match this filter."}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-stone-100 bg-[#FAF9F6] text-[11px] font-medium uppercase tracking-wider text-stone-400">
+                        <tr>
+                          <th className="px-5 py-3">Order</th>
+                          <th className="px-5 py-3">Customer</th>
+                          <th className="px-5 py-3">Items</th>
+                          <th className="px-5 py-3">Delivery</th>
+                          <th className="px-5 py-3">Total</th>
+                          <th className="px-5 py-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-stone-100">
+                        {filteredOrders.map((order) => {
+                          const status = order.status || "pending";
+                          const meta =
+                            ORDER_STATUS_META[status] || ORDER_STATUS_META.pending;
+                          const itemCount = (order.items || []).reduce(
+                            (sum, item) => sum + (item.qty || 1),
+                            0
+                          );
+                          const created = order.createdAt
+                            ? new Date(order.createdAt).toLocaleDateString("en-NG", {
+                                day: "numeric",
+                                month: "short",
+                              })
+                            : "";
+
+                          return (
+                            <tr
+                              key={order._id || order.orderNumber}
+                              className="transition hover:bg-[#FAF9F6]/80"
+                            >
+                              <td className="px-5 py-3.5">
+                                <p className="font-mono text-xs font-semibold text-stone-900">
+                                  {order.orderNumber}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-stone-400">
+                                  {created || "—"}
+                                </p>
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center gap-2.5">
+                                  <span
+                                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${getAvatarTone(
+                                      order.customer?.phone || order.customer?.name || ""
+                                    )}`}
+                                  >
+                                    {getInitials(order.customer?.name || "Customer")}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-medium text-stone-900">
+                                      {order.customer?.name || "Guest"}
+                                    </p>
+                                    <p className="truncate text-[11px] text-stone-400">
+                                      {order.customer?.phone || "—"}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-5 py-3.5 text-xs text-stone-600 tabular-nums">
+                                {itemCount} {itemCount === 1 ? "item" : "items"}
+                              </td>
+                              <td className="px-5 py-3.5 text-xs text-stone-600">
+                                {order.fulfillment === "pickup" ? (
+                                  <span>In-Store Pickup</span>
+                                ) : (
+                                  <span>
+                                    {order.customer?.state || "Delivery"}
+                                    <span className="ml-1 text-stone-400 tabular-nums">
+                                      ({formatNaira(order.deliveryFee)})
+                                    </span>
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-5 py-3.5 text-xs font-semibold tabular-nums text-stone-900">
+                                {formatNaira(order.total)}
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <select
+                                  value={status}
+                                  disabled={updatingOrderId === order._id}
+                                  onChange={(e) =>
+                                    handleUpdateOrderStatus(order._id, e.target.value)
+                                  }
+                                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold outline-none ring-1 transition disabled:opacity-50 ${meta.badgeClass}`}
+                                >
+                                  {Object.entries(ORDER_STATUS_META).map(
+                                    ([key, info]) => (
+                                      <option key={key} value={key}>
+                                        {info.label}
+                                      </option>
+                                    )
+                                  )}
+                                </select>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             </div>

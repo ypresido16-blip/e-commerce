@@ -457,6 +457,190 @@ const sanitizeUser = (user: {
   createdAt: user.createdAt,
 });
 
+// ---------- DELIVERY ZONES & ORDER SCHEMA ----------
+const ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+] as const;
+
+type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+const EXPRESS_STATES = new Set([
+  "Ogun",
+  "Oyo",
+  "Osun",
+  "Ondo",
+  "Ekiti",
+  "FCT (Abuja)",
+]);
+
+const DELIVERY_ZONES = [
+  {
+    id: "pickup",
+    label: "Pickup - In-Store",
+    states: [] as string[],
+    fee: 0,
+    estimate: "Ready in 1–2 business days",
+  },
+  {
+    id: "lagos",
+    label: "Lagos Dispatch",
+    states: ["Lagos"],
+    fee: 3500,
+    estimate: "1–2 business days",
+  },
+  {
+    id: "southwest-abuja",
+    label: "Southwest & Abuja",
+    states: Array.from(EXPRESS_STATES),
+    fee: 5500,
+    estimate: "2–4 business days",
+  },
+  {
+    id: "nationwide",
+    label: "Nationwide Delivery",
+    states: [] as string[],
+    fee: 7500,
+    estimate: "3–6 business days",
+  },
+];
+
+const calculateDeliveryFee = (
+  state: string,
+  fulfillment: "delivery" | "pickup"
+): { fee: number; estimate: string; zone: string } => {
+  if (fulfillment === "pickup") {
+    return {
+      fee: 0,
+      estimate: "Ready in 1–2 business days",
+      zone: "Pickup - In-Store",
+    };
+  }
+  const normalized = state.trim();
+  if (!normalized) {
+    return {
+      fee: 0,
+      estimate: "Select state to calculate",
+      zone: "Nationwide Delivery",
+    };
+  }
+  if (normalized.toLowerCase() === "lagos") {
+    return {
+      fee: 3500,
+      estimate: "1–2 business days",
+      zone: "Lagos Dispatch",
+    };
+  }
+  if (EXPRESS_STATES.has(normalized)) {
+    return {
+      fee: 5500,
+      estimate: "2–4 business days",
+      zone: "Southwest & Abuja",
+    };
+  }
+  return {
+    fee: 7500,
+    estimate: "3–6 business days",
+    zone: "Nationwide Delivery",
+  };
+};
+
+const generateOrderNumber = (): string => {
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const randPart = crypto.randomBytes(2).toString("hex").toUpperCase();
+  return `HOA-${datePart}-${randPart}`;
+};
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    productId: { type: String, default: "" },
+    name: { type: String, required: true, trim: true },
+    price: { type: Number, required: true, min: 0 },
+    qty: { type: Number, required: true, min: 1 },
+    image: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    orderNumber: { type: String, required: true, unique: true, index: true },
+    userId: { type: String, default: "", index: true },
+    customer: {
+      name: { type: String, required: true, trim: true },
+      phone: { type: String, required: true, trim: true },
+      email: { type: String, default: "", trim: true, lowercase: true },
+      address: { type: String, default: "", trim: true },
+      city: { type: String, default: "", trim: true },
+      state: { type: String, default: "", trim: true },
+      postcode: { type: String, default: "", trim: true },
+      note: { type: String, default: "", trim: true },
+    },
+    fulfillment: {
+      type: String,
+      enum: ["delivery", "pickup"],
+      default: "delivery",
+    },
+    paymentMethod: {
+      type: String,
+      enum: ["whatsapp", "transfer"],
+      default: "whatsapp",
+    },
+    isGift: { type: Boolean, default: false },
+    giftMessage: { type: String, default: "", trim: true },
+    items: { type: [orderItemSchema], required: true },
+    subtotal: { type: Number, required: true, min: 0 },
+    deliveryFee: { type: Number, required: true, min: 0 },
+    deliveryZone: { type: String, default: "" },
+    deliveryEstimate: { type: String, default: "" },
+    total: { type: Number, required: true, min: 0 },
+    status: {
+      type: String,
+      enum: ORDER_STATUSES,
+      default: "pending",
+    },
+  },
+  { timestamps: true }
+);
+
+const Order = mongoose.model("Order", orderSchema);
+
+const createOrderSchema = z.object({
+  customer: z.object({
+    name: z.string().trim().min(1, "Customer name is required").max(120),
+    phone: z.string().trim().min(7, "Valid phone number is required").max(40),
+    email: z.string().trim().max(160).optional().default(""),
+    address: z.string().trim().max(400).optional().default(""),
+    city: z.string().trim().max(100).optional().default(""),
+    state: z.string().trim().max(80).optional().default(""),
+    postcode: z.string().trim().max(30).optional().default(""),
+    note: z.string().trim().max(500).optional().default(""),
+  }),
+  fulfillment: z.enum(["delivery", "pickup"]).optional().default("delivery"),
+  paymentMethod: z.enum(["whatsapp", "transfer"]).optional().default("whatsapp"),
+  isGift: z.boolean().optional().default(false),
+  giftMessage: z.string().trim().max(400).optional().default(""),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().trim().optional().default(""),
+        name: z.string().trim().min(1).max(200),
+        price: z.coerce.number().min(0),
+        qty: z.coerce.number().int().min(1).max(100),
+        image: z.string().trim().optional().default(""),
+      })
+    )
+    .min(1, "At least one item is required"),
+});
+
+const updateOrderStatusSchema = z.object({
+  status: z.enum(ORDER_STATUSES),
+});
+
 // Existing sample products (only used by the old cart route)
 const products = [
   {
@@ -862,14 +1046,148 @@ app.put("/api/auth/me", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
+// ---------- DELIVERY ZONES & ORDERS ROUTES ----------
+
+app.get("/api/delivery-zones", (_req, res) => {
+  return res.status(200).json({ zones: DELIVERY_ZONES });
+});
+
+app.post("/api/orders", async (req, res) => {
+  try {
+    const parsed = createOrderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: formatZodError(parsed.error) });
+    }
+
+    const { customer, fulfillment, paymentMethod, isGift, giftMessage, items } =
+      parsed.data;
+
+    const effectiveFulfillment = isGift ? "delivery" : fulfillment;
+    if (
+      effectiveFulfillment === "delivery" &&
+      (!customer.address || !customer.city || !customer.state)
+    ) {
+      return res.status(400).json({
+        message: "Address, city, and state are required for delivery orders",
+      });
+    }
+
+    const subtotal = items.reduce(
+      (sum, item) => sum + Number(item.price) * item.qty,
+      0
+    );
+    const { fee: deliveryFee, estimate: deliveryEstimate, zone: deliveryZone } =
+      calculateDeliveryFee(customer.state, effectiveFulfillment);
+    const total = subtotal + deliveryFee;
+
+    const token = extractToken(req);
+    const payload = token ? verifyToken(token) : null;
+    const userId = payload && payload.sub !== "env-admin" ? payload.sub : "";
+
+    let orderNumber = generateOrderNumber();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const exists = await Order.exists({ orderNumber });
+      if (!exists) break;
+      orderNumber = generateOrderNumber();
+    }
+
+    const order = await Order.create({
+      orderNumber,
+      userId,
+      customer: {
+        ...customer,
+        email: customer.email || payload?.email || "",
+      },
+      fulfillment: effectiveFulfillment,
+      paymentMethod,
+      isGift,
+      giftMessage: isGift ? giftMessage : "",
+      items,
+      subtotal,
+      deliveryFee,
+      deliveryZone,
+      deliveryEstimate,
+      total,
+      status: "pending" as OrderStatus,
+    });
+
+    return res.status(201).json({
+      message: "Order saved successfully",
+      orderNumber: order.orderNumber,
+      order,
+    });
+  } catch (error) {
+    console.error("Create order error:", error);
+    return res.status(500).json({ message: "Failed to save order" });
+  }
+});
+
+app.get("/api/orders/mine", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    if (!req.user || req.user.sub === "env-admin") {
+      return res.status(200).json([]);
+    }
+
+    const orders = await Order.find({
+      $or: [
+        { userId: req.user.sub },
+        ...(req.user.email ? [{ "customer.email": req.user.email.toLowerCase() }] : []),
+      ],
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json(orders);
+  } catch (error) {
+    console.error("Fetch user orders error:", error);
+    return res.status(500).json({ message: "Failed to load orders" });
+  }
+});
+
+app.get("/api/orders/track/:orderNumber", async (req, res) => {
+  try {
+    const code = String(req.params.orderNumber || "").trim().toUpperCase();
+    if (!code) {
+      return res.status(400).json({ message: "Order number is required" });
+    }
+
+    const order = await Order.findOne({ orderNumber: code });
+    if (!order) {
+      return res.status(404).json({ message: "No order found with that tracking code" });
+    }
+
+    return res.status(200).json({
+      orderNumber: order.orderNumber,
+      status: order.status,
+      fulfillment: order.fulfillment,
+      paymentMethod: order.paymentMethod,
+      isGift: order.isGift,
+      city: order.customer?.city || "",
+      state: order.customer?.state || "",
+      subtotal: order.subtotal,
+      deliveryFee: order.deliveryFee,
+      deliveryZone: order.deliveryZone,
+      deliveryEstimate: order.deliveryEstimate,
+      total: order.total,
+      items: order.items,
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+    });
+  } catch (error) {
+    console.error("Track order error:", error);
+    return res.status(500).json({ message: "Failed to track order" });
+  }
+});
+
 // ---------- ADMIN DASHBOARD ROUTES ----------
 
 app.get("/api/admin/stats", requireAdmin, async (_req, res) => {
   try {
-    const [allProducts, totalUsers] = await Promise.all([
-      Product.find(),
-      User.countDocuments({ role: "user" }),
-    ]);
+    const [allProducts, totalUsers, totalOrders, pendingOrders] =
+      await Promise.all([
+        Product.find(),
+        User.countDocuments({ role: "user" }),
+        Order.countDocuments(),
+        Order.countDocuments({ status: "pending" }),
+      ]);
 
     const categoryCounts: Record<string, number> = {};
     let inventoryValue = 0;
@@ -883,12 +1201,51 @@ app.get("/api/admin/stats", requireAdmin, async (_req, res) => {
     return res.status(200).json({
       totalProducts: allProducts.length,
       totalUsers,
+      totalOrders,
+      pendingOrders,
       inventoryValue,
       categoryCounts,
     });
   } catch (error) {
     console.error("Admin stats error:", error);
     return res.status(500).json({ message: "Failed to load admin stats" });
+  }
+});
+
+app.get("/api/admin/orders", requireAdmin, async (_req, res) => {
+  try {
+    const orders = await Order.find().sort({ createdAt: -1 });
+    return res.status(200).json(orders);
+  } catch (error) {
+    console.error("Admin orders error:", error);
+    return res.status(500).json({ message: "Failed to load orders" });
+  }
+});
+
+app.patch("/api/admin/orders/:id/status", requireAdmin, async (req, res) => {
+  try {
+    const parsed = updateOrderStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: formatZodError(parsed.error) });
+    }
+
+    const updated = await Order.findByIdAndUpdate(
+      req.params.id,
+      { status: parsed.data.status },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    return res.status(200).json({
+      message: "Order status updated",
+      order: updated,
+    });
+  } catch (error) {
+    console.error("Update order status error:", error);
+    return res.status(500).json({ message: "Failed to update order status" });
   }
 });
 

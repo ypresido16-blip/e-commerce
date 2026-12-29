@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useOutletContext, useNavigate } from "react-router-dom"
+import { Link, useOutletContext, useNavigate } from "react-router-dom"
 import {
   Check,
   ChevronDown,
@@ -12,6 +12,12 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react"
+import { API_URL } from "../lib/auth"
+import {
+  calculateDelivery,
+  generateFallbackOrderNumber,
+  saveLocalOrder,
+} from "../lib/orders"
 
 const WHATSAPP_NUMBER = "2348066131958"
 const STORAGE_KEY = "hoa-checkout-customer"
@@ -144,7 +150,7 @@ const SheetModal = ({ title, onClose, children }) => (
 )
 
 const Checkout = () => {
-  const { cart } = useOutletContext()
+  const { cart, token, user } = useOutletContext()
   const navigate = useNavigate()
 
   const [customer, setCustomer] = useState(loadSavedCustomer)
@@ -153,6 +159,7 @@ const Checkout = () => {
   const [showAllItems, setShowAllItems] = useState(false)
   const [orderDraft, setOrderDraft] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     try {
@@ -182,6 +189,13 @@ const Checkout = () => {
     PAYMENT_OPTIONS[0]
 
   const isPickup = customer.fulfillment === "pickup" && !customer.isGift
+  const deliveryInfo = calculateDelivery(
+    customer.state,
+    isPickup ? "pickup" : "delivery"
+  )
+  const deliveryFee = deliveryInfo.fee
+  const grandTotal = subtotal + deliveryFee
+
   const hasAddressSummary =
     customer.name.trim() &&
     customer.phone.trim() &&
@@ -240,7 +254,7 @@ const Checkout = () => {
     return Object.keys(nextErrors).length === 0
   }
 
-  const buildOrderMessage = () => {
+  const buildOrderMessage = (orderNumber = "") => {
     const orderItems = cart
       .map((item) => {
         return `${item.name}
@@ -252,7 +266,7 @@ Total: ₦${(Number(item.price) * item.qty).toLocaleString()}`
 
     const deliveryLines = isPickup
       ? `Fulfillment: Pickup - In-Store (House of Althea)`
-      : `Fulfillment: Delivery
+      : `Fulfillment: Delivery (${deliveryInfo.zone})
 Address: ${customer.address.trim()}
 City: ${customer.city.trim()}
 State: ${customer.state}${customer.postcode.trim() ? `\nPostcode: ${customer.postcode.trim()}` : ""}`
@@ -261,7 +275,9 @@ State: ${customer.state}${customer.postcode.trim() ? `\nPostcode: ${customer.pos
       ? `\nGift Order: Yes\nGift Message: ${customer.giftMessage.trim() || "Included digitally"}`
       : ""
 
-    return `Hello House of Althea, I would like to place an order.
+    const refLine = orderNumber ? `\nOrder Reference: ${orderNumber}` : ""
+
+    return `Hello House of Althea, I would like to place an order.${refLine}
 
 CUSTOMER DETAILS
 Name: ${customer.name.trim()}
@@ -273,19 +289,70 @@ Delivery Note: ${customer.note.trim() || "None"}
 ORDER DETAILS
 ${orderItems}
 
-ORDER TOTAL: ₦${subtotal.toLocaleString()}`
+SUBTOTAL: ₦${subtotal.toLocaleString()}
+DELIVERY FEE: ${isPickup ? "Free (Pickup)" : `₦${deliveryFee.toLocaleString()}`}
+ORDER TOTAL: ₦${grandTotal.toLocaleString()}`
   }
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (!validate()) {
       setActiveSheet("address")
       return
     }
 
-    const message = buildOrderMessage()
+    setSubmitting(true)
+    const fallbackNumber = generateFallbackOrderNumber()
+    let savedOrderNumber = fallbackNumber
+
+    const payload = {
+      customer: {
+        name: customer.name.trim(),
+        phone: customer.phone.trim(),
+        email: user?.email || "",
+        address: isPickup ? "" : customer.address.trim(),
+        city: isPickup ? "" : customer.city.trim(),
+        state: isPickup ? "" : customer.state,
+        postcode: isPickup ? "" : customer.postcode.trim(),
+        note: customer.note.trim(),
+      },
+      fulfillment: isPickup ? "pickup" : "delivery",
+      paymentMethod: customer.paymentMethod,
+      isGift: customer.isGift,
+      giftMessage: customer.isGift ? customer.giftMessage.trim() : "",
+      items: cart.map((item) => ({
+        productId: item._id || "",
+        name: item.name,
+        price: Number(item.price),
+        qty: item.qty,
+        image: item.image || "",
+      })),
+    }
+
+    try {
+      const headers = { "Content-Type": "application/json" }
+      if (token) headers.Authorization = `Bearer ${token}`
+      const res = await fetch(`${API_URL}/api/orders`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.orderNumber) {
+        savedOrderNumber = data.orderNumber
+        saveLocalOrder(data.order || { ...payload, orderNumber: savedOrderNumber, subtotal, deliveryFee, deliveryZone: deliveryInfo.zone, deliveryEstimate: deliveryInfo.estimate, total: grandTotal, status: "pending", createdAt: new Date().toISOString() })
+      } else {
+        saveLocalOrder({ ...payload, orderNumber: savedOrderNumber, subtotal, deliveryFee, deliveryZone: deliveryInfo.zone, deliveryEstimate: deliveryInfo.estimate, total: grandTotal, status: "pending", createdAt: new Date().toISOString() })
+      }
+    } catch {
+      saveLocalOrder({ ...payload, orderNumber: savedOrderNumber, subtotal, deliveryFee, deliveryZone: deliveryInfo.zone, deliveryEstimate: deliveryInfo.estimate, total: grandTotal, status: "pending", createdAt: new Date().toISOString() })
+    } finally {
+      setSubmitting(false)
+    }
+
+    const message = buildOrderMessage(savedOrderNumber)
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 
-    setOrderDraft({ message, url })
+    setOrderDraft({ message, url, orderNumber: savedOrderNumber })
     setCopied(false)
     window.open(url, "_blank", "noopener,noreferrer")
   }
@@ -485,9 +552,14 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
                   Delivery
                 </p>
                 <p className="mt-0.5 text-xs text-stone-500">
-                  Nationwide dispatch · Fee confirmed on WhatsApp
+                  {customer.state
+                    ? `${deliveryInfo.zone} · ${deliveryInfo.estimate}`
+                    : "Select state to calculate delivery fee"}
                 </p>
               </div>
+              <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-stone-800">
+                {customer.state ? `₦${deliveryFee.toLocaleString()}` : "—"}
+              </span>
             </button>
 
             {/* Pickup Radio Row */}
@@ -578,13 +650,33 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
               <ChevronRight size={17} className="shrink-0 text-stone-400" />
             </button>
 
-            <div className="flex items-center justify-between border-t border-stone-100 px-4 py-3.5 text-[13px]">
-              <span className="text-stone-400">
-                Total ({totalItems} {totalItems === 1 ? "item" : "items"})
-              </span>
-              <span className="text-[15px] font-semibold text-stone-900">
-                ₦{subtotal.toLocaleString()}
-              </span>
+            <div className="space-y-1.5 border-t border-stone-100 px-4 py-3.5 text-[13px]">
+              <div className="flex items-center justify-between">
+                <span className="text-stone-400">
+                  Subtotal ({totalItems} {totalItems === 1 ? "item" : "items"})
+                </span>
+                <span className="font-medium tabular-nums text-stone-700">
+                  ₦{subtotal.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-stone-400">
+                  Delivery {!isPickup && customer.state ? `(${deliveryInfo.zone})` : ""}
+                </span>
+                <span className="font-medium tabular-nums text-stone-700">
+                  {isPickup
+                    ? "Free"
+                    : customer.state
+                      ? `₦${deliveryFee.toLocaleString()}`
+                      : "Select state"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-stone-100 pt-2">
+                <span className="font-medium text-stone-700">Total</span>
+                <span className="text-[15px] font-semibold tabular-nums text-stone-900">
+                  ₦{grandTotal.toLocaleString()}
+                </span>
+              </div>
             </div>
           </section>
 
@@ -593,15 +685,18 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
             <button
               type="button"
               onClick={handlePlaceOrder}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-gold py-3.5 text-[15px] font-semibold tracking-tight text-white shadow-[0_6px_18px_rgba(201,162,39,0.32)] transition hover:bg-gold-dark active:scale-[0.99]"
+              disabled={submitting}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-gold py-3.5 text-[15px] font-semibold tracking-tight text-white shadow-[0_6px_18px_rgba(201,162,39,0.32)] transition hover:bg-gold-dark active:scale-[0.99] disabled:opacity-60"
             >
               <MessageCircle size={17} />
-              Place Order · ₦{subtotal.toLocaleString()}
+              {submitting
+                ? "Saving Order..."
+                : `Place Order · ₦${grandTotal.toLocaleString()}`}
             </button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-stone-500">
               <Lock size={12} className="shrink-0 text-stone-400" />
-              Opens WhatsApp with your order pre-filled. No payment is charged here.
+              Saves your order for tracking and opens WhatsApp pre-filled.
             </p>
           </div>
 
@@ -609,13 +704,21 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
           {orderDraft && (
             <div className="rounded-2xl border border-gold/40 bg-[#F8EEDF] p-4">
               <p className="text-sm font-semibold text-stone-900">
-                Your order message is ready
+                Your order is saved &amp; ready
               </p>
+              {orderDraft.orderNumber && (
+                <p className="mt-1 text-xs text-stone-700">
+                  Tracking Code:{" "}
+                  <span className="font-mono font-semibold text-stone-900">
+                    {orderDraft.orderNumber}
+                  </span>
+                </p>
+              )}
               <p className="mt-1 text-xs leading-5 text-stone-600">
                 If WhatsApp didn&apos;t open automatically, tap below to open it again or copy your order summary to paste manually.
               </p>
 
-              <div className="mt-3.5 flex flex-wrap gap-2.5">
+              <div className="mt-3.5 flex flex-wrap gap-2">
                 <a
                   href={orderDraft.url}
                   target="_blank"
@@ -638,6 +741,13 @@ ORDER TOTAL: ₦${subtotal.toLocaleString()}`
                   )}
                   {copied ? "COPIED" : "COPY SUMMARY"}
                 </button>
+
+                <Link
+                  to="/profile"
+                  className="inline-flex items-center gap-2 rounded-full border border-gold/50 bg-white px-4 py-2 text-[11px] font-medium tracking-[0.12em] text-stone-900 transition hover:bg-gold/15"
+                >
+                  TRACK ORDER
+                </Link>
               </div>
             </div>
           )}

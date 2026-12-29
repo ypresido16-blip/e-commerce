@@ -10,16 +10,24 @@ import {
   Info,
   LogOut,
   MessageCircle,
+  Package,
   Phone,
+  Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
   Store,
   Trash2,
+  Truck,
   UserPen,
 } from "lucide-react";
 import gsap from "gsap";
 import { API_URL } from "../lib/auth";
+import {
+  ORDER_STATUS_META,
+  ORDER_STATUS_STEPS,
+  loadLocalOrders,
+} from "../lib/orders";
 import hoaLogo from "../assets/hoa aunty tawa.jpg";
 
 const WHATSAPP_NUMBER = "2348066131958";
@@ -113,10 +121,18 @@ const Profile = () => {
   const cartCount = cart.reduce((total, item) => total + (item.qty || 1), 0);
   const wishlistCount = wishlist.length;
 
-  const [view, setView] = useState("main"); // main | settings | edit | about | terms | privacy
+  const [view, setView] = useState("main"); // main | orders | settings | edit | about | terms | privacy
   const [profile, setProfile] = useState(loadProfile);
   const [draft, setDraft] = useState(loadProfile);
   const [savedToast, setSavedToast] = useState(false);
+
+  // Order history & tracking state
+  const [orders, setOrders] = useState(loadLocalOrders);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [trackCode, setTrackCode] = useState("");
+  const [trackedOrder, setTrackedOrder] = useState(null);
+  const [trackLoading, setTrackLoading] = useState(false);
+  const [trackError, setTrackError] = useState("");
 
   useEffect(() => {
     try {
@@ -125,6 +141,73 @@ const Profile = () => {
       // ignore storage errors
     }
   }, [profile]);
+
+  const loadOrders = async () => {
+    const local = loadLocalOrders();
+    if (!token) {
+      setOrders(local);
+      return;
+    }
+
+    setOrdersLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/orders/mine`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => []);
+      if (res.ok && Array.isArray(data)) {
+        const seen = new Set(data.map((o) => o.orderNumber));
+        const merged = [
+          ...data,
+          ...local.filter((o) => !seen.has(o.orderNumber)),
+        ];
+        setOrders(merged);
+      } else {
+        setOrders(local);
+      }
+    } catch {
+      setOrders(local);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  const handleTrackOrder = async (e) => {
+    e.preventDefault();
+    const code = trackCode.trim().toUpperCase();
+    if (!code) return;
+
+    setTrackLoading(true);
+    setTrackError("");
+    setTrackedOrder(null);
+
+    try {
+      const res = await fetch(
+        `${API_URL}/api/orders/track/${encodeURIComponent(code)}`
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const localMatch = loadLocalOrders().find(
+          (o) => (o.orderNumber || "").toUpperCase() === code
+        );
+        if (localMatch) {
+          setTrackedOrder(localMatch);
+          return;
+        }
+        throw new Error(data.message || "Order not found");
+      }
+      setTrackedOrder(data);
+    } catch (err) {
+      setTrackError(err.message || "Could not look up that order.");
+    } finally {
+      setTrackLoading(false);
+    }
+  };
+
+  const openOrdersView = () => {
+    setView("orders");
+    loadOrders();
+  };
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -413,6 +496,29 @@ const Profile = () => {
                     className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
                   />
                 </Link>
+
+                <button type="button" onClick={openOrdersView} className={rowClass}>
+                  <Truck size={20} strokeWidth={1.6} className="shrink-0 text-stone-700" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-stone-900">
+                      Orders &amp; Tracking
+                    </span>
+                    <span className="block truncate text-xs text-stone-500">
+                      {orders.length === 0
+                        ? "Track a code or view order history"
+                        : `${orders.length} ${orders.length === 1 ? "order" : "orders"} recorded`}
+                    </span>
+                  </span>
+                  {orders.length > 0 && (
+                    <span className="rounded-full bg-[#F8EEDF] px-2.5 py-0.5 text-[11px] font-semibold text-stone-800">
+                      {orders.length}
+                    </span>
+                  )}
+                  <ChevronRight
+                    size={17}
+                    className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5"
+                  />
+                </button>
               </div>
             </section>
 
@@ -479,6 +585,207 @@ const Profile = () => {
         )}
 
         {/* SETTINGS SUBVIEW */}
+        {/* ORDERS & TRACKING VIEW */}
+        {view === "orders" && (
+          <div className="view-animate min-h-[70vh]">
+            <SubHeader title="Orders & Tracking" onBack={() => setView("main")} />
+
+            <div className="space-y-6 px-5 py-6">
+              {/* Track by Code */}
+              <form
+                onSubmit={handleTrackOrder}
+                className="rounded-2xl border border-stone-200/80 bg-[#FAF7F2] p-4"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-600">
+                  Track Your Order
+                </p>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  Enter the tracking code from your checkout confirmation or WhatsApp message.
+                </p>
+
+                <div className="mt-3 flex gap-2">
+                  <div className="relative flex-1">
+                    <Search
+                      size={15}
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
+                    <input
+                      type="text"
+                      value={trackCode}
+                      onChange={(e) => setTrackCode(e.target.value)}
+                      placeholder="e.g. HOA-20261229-A1B2"
+                      className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-xs uppercase tracking-wider text-stone-900 outline-none placeholder:normal-case placeholder:tracking-normal focus:border-gold"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={trackLoading}
+                    className="shrink-0 rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-[#F8EEDF] transition hover:bg-gold hover:text-black disabled:opacity-60"
+                  >
+                    {trackLoading ? "..." : "Track"}
+                  </button>
+                </div>
+
+                {trackError && (
+                  <p className="mt-2.5 text-xs text-red-600">{trackError}</p>
+                )}
+
+                {trackedOrder && (() => {
+                  const status = trackedOrder.status || "pending";
+                  const meta = ORDER_STATUS_META[status] || ORDER_STATUS_META.pending;
+                  const stepIdx = ORDER_STATUS_STEPS.indexOf(status);
+
+                  return (
+                    <div className="mt-4 rounded-xl border border-stone-200 bg-white p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-semibold text-stone-900">
+                            {trackedOrder.orderNumber}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-stone-500">
+                            {trackedOrder.deliveryZone ||
+                              (trackedOrder.fulfillment === "pickup"
+                                ? "Pickup - In-Store"
+                                : "Nationwide Delivery")}
+                            {trackedOrder.deliveryEstimate
+                              ? ` · ${trackedOrder.deliveryEstimate}`
+                              : ""}
+                          </p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${meta.badgeClass}`}
+                        >
+                          {meta.label}
+                        </span>
+                      </div>
+
+                      <p className="mt-2 text-xs text-stone-600">{meta.description}</p>
+
+                      {status !== "cancelled" && (
+                        <div className="mt-3.5 grid grid-cols-5 gap-1">
+                          {ORDER_STATUS_STEPS.map((step, idx) => (
+                            <div key={step} className="text-center">
+                              <div
+                                className={`h-1.5 rounded-full ${
+                                  idx <= stepIdx ? "bg-gold" : "bg-stone-200"
+                                }`}
+                              />
+                              <p
+                                className={`mt-1 truncate text-[9px] font-medium capitalize ${
+                                  idx <= stepIdx ? "text-stone-900" : "text-stone-400"
+                                }`}
+                              >
+                                {step}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-3 border-t border-stone-100 pt-2.5 text-xs">
+                        <div className="flex justify-between font-semibold text-stone-900">
+                          <span>Total</span>
+                          <span className="tabular-nums">
+                            ₦{Number(trackedOrder.total || 0).toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </form>
+
+              {/* Order History */}
+              <div>
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">
+                  Order History
+                </h3>
+
+                {ordersLoading ? (
+                  <p className="py-8 text-center text-xs text-stone-400">
+                    Loading your orders...
+                  </p>
+                ) : orders.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-stone-300 px-5 py-10 text-center">
+                    <Package size={30} strokeWidth={1.3} className="mx-auto text-stone-300" />
+                    <p className="mt-2.5 text-sm font-medium text-stone-700">
+                      No orders yet
+                    </p>
+                    <p className="mt-1 text-xs text-stone-500">
+                      Orders you place at checkout will show up here for easy tracking.
+                    </p>
+                    <Link
+                      to="/shop"
+                      className="mt-4 inline-flex rounded-full bg-stone-900 px-5 py-2 text-xs font-medium text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+                    >
+                      Explore Collection
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {orders.map((order) => {
+                      const status = order.status || "pending";
+                      const meta = ORDER_STATUS_META[status] || ORDER_STATUS_META.pending;
+                      const itemCount = (order.items || []).reduce(
+                        (sum, item) => sum + (item.qty || 1),
+                        0
+                      );
+                      const createdDate = order.createdAt
+                        ? new Date(order.createdAt).toLocaleDateString("en-NG", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })
+                        : "";
+
+                      return (
+                        <button
+                          key={order._id || order.orderNumber}
+                          type="button"
+                          onClick={() => {
+                            setTrackCode(order.orderNumber || "");
+                            setTrackedOrder(order);
+                            setTrackError("");
+                          }}
+                          className="w-full rounded-2xl border border-stone-200/80 bg-white p-4 text-left transition hover:border-gold/60"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="font-mono text-xs font-semibold text-stone-900">
+                                {order.orderNumber}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-stone-500">
+                                {createdDate ? `${createdDate} · ` : ""}
+                                {itemCount} {itemCount === 1 ? "item" : "items"}
+                              </p>
+                            </div>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ${meta.badgeClass}`}
+                            >
+                              {meta.label}
+                            </span>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between border-t border-stone-100 pt-2.5 text-xs">
+                            <span className="text-stone-500">
+                              {order.fulfillment === "pickup"
+                                ? "In-Store Pickup"
+                                : order.customer?.state || "Delivery"}
+                            </span>
+                            <span className="font-semibold tabular-nums text-stone-900">
+                              ₦{Number(order.total || 0).toLocaleString()}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {view === "settings" && (
           <div className="view-animate min-h-[70vh]">
             <SubHeader title="Settings" onBack={() => setView("main")} />
