@@ -309,7 +309,11 @@ const ProductCard = ({
             onClick={(e) => e.stopPropagation()}
             className="absolute inset-x-2 bottom-2 hidden md:block"
           >
-            {cartQty === 0 ? (
+            {isOutOfStock ? (
+              <div className="flex w-full items-center justify-center rounded-lg bg-stone-200/95 py-2 text-xs font-medium text-stone-500">
+                Sold Out
+              </div>
+            ) : cartQty === 0 ? (
               <button
                 onClick={() => onAddToCart(product)}
                 className="flex w-full items-center justify-center gap-1 rounded-lg bg-white/90 py-2 text-xs font-medium text-black transition hover:bg-gold hover:text-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
@@ -330,9 +334,10 @@ const ProductCard = ({
                 <span className="text-sm font-semibold">{cartQty}</span>
 
                 <button
+                  disabled={hasStockField && cartQty >= product.stock}
                   onClick={() => increaseQty(product)}
                   aria-label="Increase quantity"
-                  className="p-1 hover:text-gold active:scale-75"
+                  className="p-1 hover:text-gold active:scale-75 disabled:opacity-35"
                 >
                   <Plus size={16} />
                 </button>
@@ -523,45 +528,62 @@ const ProductCard = ({
 
                 {/* Actions */}
                 <div className="mt-5 grid grid-cols-2 gap-2.5">
-                  {cartQty === 0 ? (
+                  {isOutOfStock ? (
                     <button
                       type="button"
-                      onClick={() => onAddToCart({ ...product, selectedSize })}
-                      className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-stone-900 px-4 text-xs font-semibold text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+                      disabled
+                      className="col-span-2 flex h-11 cursor-not-allowed items-center justify-center rounded-full bg-stone-200 px-4 text-xs font-semibold text-stone-500"
                     >
-                      <ShoppingBag size={14} />
-                      Add to Bag
+                      Out of Stock
                     </button>
                   ) : (
-                    <div className="flex h-11 items-center justify-between rounded-full bg-stone-100 px-3">
-                      <button
-                        type="button"
-                        onClick={() => decreaseQty({ ...product, selectedSize })}
-                        className="p-1 text-stone-800 hover:text-gold"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="text-xs font-semibold tabular-nums">{cartQty} in bag</span>
-                      <button
-                        type="button"
-                        onClick={() => increaseQty({ ...product, selectedSize })}
-                        className="p-1 text-stone-800 hover:text-gold"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                  )}
+                    <>
+                      {cartQty === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => onAddToCart({ ...product, selectedSize })}
+                          className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-stone-900 px-4 text-xs font-semibold text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+                        >
+                          <ShoppingBag size={14} />
+                          Add to Bag
+                        </button>
+                      ) : (
+                        <div className="flex h-11 items-center justify-between rounded-full bg-stone-100 px-3">
+                          <button
+                            type="button"
+                            onClick={() => decreaseQty({ ...product, selectedSize })}
+                            className="p-1 text-stone-800 hover:text-gold"
+                          >
+                            <Minus size={14} />
+                          </button>
+                          <span className="text-xs font-semibold tabular-nums">{cartQty} in bag</span>
+                          <button
+                            type="button"
+                            disabled={hasStockField && cartQty >= product.stock}
+                            onClick={() => increaseQty({ ...product, selectedSize })}
+                            className="p-1 text-stone-800 hover:text-gold disabled:opacity-35"
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                      )}
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOrder(product, cartQty > 0 ? cartQty : 1, cartQty > 0 ? totalPrice : originalPrice)
-                    }
-                    className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-gold px-4 text-xs font-semibold text-black transition hover:bg-gold-dark"
-                  >
-                    <MessageCircle size={14} />
-                    Order
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOrder(
+                            product,
+                            cartQty > 0 ? cartQty : 1,
+                            cartQty > 0 ? totalPrice : originalPrice
+                          )
+                        }
+                        className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-gold px-4 text-xs font-semibold text-black transition hover:bg-gold-dark"
+                      >
+                        <MessageCircle size={14} />
+                        Order
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 <button

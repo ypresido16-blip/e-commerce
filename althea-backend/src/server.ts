@@ -126,6 +126,11 @@ const createProductSchema = z.object({
   image: z.string().trim().min(1, "Product image is required"),
   images: z.array(z.string().trim().min(1)).max(4).optional().default([]),
   category: z.string().trim().min(1).max(60).optional().default("Others"),
+  stock: z
+    .union([z.coerce.number().int().min(0, "Stock cannot be negative"), z.null()])
+    .optional(),
+  fabric: z.string().trim().max(80).optional().default(""),
+  colors: z.array(z.string().trim().min(1)).max(6).optional().default([]),
 });
 
 const updateProductSchema = createProductSchema.partial();
@@ -369,6 +374,23 @@ const productSchema = new mongoose.Schema(
     category: {
       type: String,
       default: "Others",
+    },
+
+    stock: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
+
+    fabric: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    colors: {
+      type: [String],
+      default: [],
     },
   },
   {

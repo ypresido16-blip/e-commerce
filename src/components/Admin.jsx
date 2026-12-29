@@ -88,7 +88,17 @@ const EMPTY_PRODUCT = {
   price: "",
   description: "",
   category: "",
+  stock: "",
+  fabric: "",
+  colors: "",
 };
+
+const parseColors = (raw = "") =>
+  String(raw)
+    .split(",")
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .slice(0, 6);
 
 const Admin = () => {
   const [adminToken, setAdminToken] = useState(() => getStoredAdminToken());
@@ -411,6 +421,9 @@ const Admin = () => {
           category: product.category,
           image: uploadedUrls[0],
           images: uploadedUrls,
+          stock: product.stock === "" ? null : Number(product.stock),
+          fabric: product.fabric.trim(),
+          colors: parseColors(product.colors),
         }),
       });
 
@@ -442,6 +455,9 @@ const Admin = () => {
       price: String(item.price ?? ""),
       description: item.description || "",
       category: item.category || "Others",
+      stock: typeof item.stock === "number" ? String(item.stock) : "",
+      fabric: item.fabric || "",
+      colors: Array.isArray(item.colors) ? item.colors.join(", ") : "",
     });
   };
 
@@ -462,6 +478,9 @@ const Admin = () => {
           price: Number(editForm.price),
           description: editForm.description.trim(),
           category: editForm.category,
+          stock: editForm.stock === "" ? null : Number(editForm.stock),
+          fabric: editForm.fabric.trim(),
+          colors: parseColors(editForm.colors),
         }),
       });
 
@@ -855,6 +874,65 @@ const Admin = () => {
                       </option>
                     ))}
                   </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-medium text-stone-700">
+                    Stock Qty <span className="text-stone-400">(blank = in stock)</span>
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="e.g. 5 or 0"
+                    value={editForm.stock}
+                    onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                  />
+                </label>
+
+                <div className="flex items-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditForm({ ...editForm, stock: "0" })}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-xs font-medium transition ${
+                      editForm.stock === "0"
+                        ? "border-stone-900 bg-stone-900 text-[#F8EEDF]"
+                        : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                    }`}
+                  >
+                    {editForm.stock === "0" ? "Marked Sold Out" : "Mark Out of Stock"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-medium text-stone-700">
+                    Fabric <span className="text-stone-400">(optional)</span>
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="e.g. 100% Silk"
+                    value={editForm.fabric}
+                    onChange={(e) => setEditForm({ ...editForm, fabric: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="text-xs font-medium text-stone-700">
+                    Colors <span className="text-stone-400">(comma-separated)</span>
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="#111111, #C9A227"
+                    value={editForm.colors}
+                    onChange={(e) => setEditForm({ ...editForm, colors: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-gold"
+                  />
                 </label>
               </div>
 
@@ -1362,9 +1440,21 @@ const Admin = () => {
                         />
                       </div>
                       <div className="p-4">
-                        <span className="inline-flex rounded-full bg-gold/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold-dark">
-                          {item.category || "Others"}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex rounded-full bg-gold/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold-dark">
+                            {item.category || "Others"}
+                          </span>
+                          {typeof item.stock === "number" && item.stock <= 0 && (
+                            <span className="inline-flex rounded-full bg-stone-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F8EEDF]">
+                              Out of Stock
+                            </span>
+                          )}
+                          {typeof item.stock === "number" && item.stock > 0 && item.stock <= 3 && (
+                            <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                              {item.stock} left
+                            </span>
+                          )}
+                        </div>
                         <h3 className="mt-2 truncate text-base font-semibold text-stone-900">
                           {item.name}
                         </h3>
@@ -1466,6 +1556,52 @@ const Admin = () => {
                             </option>
                           ))}
                         </select>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <label className="block">
+                        <span className="text-xs font-medium text-stone-700">
+                          Stock Qty <span className="text-stone-400">(optional)</span>
+                        </span>
+                        <input
+                          type="number"
+                          name="stock"
+                          min="0"
+                          step="1"
+                          value={product.stock}
+                          onChange={handleProductChange}
+                          placeholder="0 = Sold out"
+                          className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:bg-white"
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="text-xs font-medium text-stone-700">
+                          Fabric <span className="text-stone-400">(optional)</span>
+                        </span>
+                        <input
+                          type="text"
+                          name="fabric"
+                          value={product.fabric}
+                          onChange={handleProductChange}
+                          placeholder="e.g. 100% Silk"
+                          className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:bg-white"
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="text-xs font-medium text-stone-700">
+                          Colors <span className="text-stone-400">(optional)</span>
+                        </span>
+                        <input
+                          type="text"
+                          name="colors"
+                          value={product.colors}
+                          onChange={handleProductChange}
+                          placeholder="#111111, #C9A227"
+                          className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:bg-white"
+                        />
                       </label>
                     </div>
 
