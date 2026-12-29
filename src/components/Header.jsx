@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Search, User, Heart, ShoppingCart, X } from "lucide-react";
 
-const Header = ({ searchTerm, setSearchTerm, cart }) => {
+const Header = ({ searchTerm, setSearchTerm, cart, onOpenCart }) => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const cartCount = cart.reduce((total, item) => total + item.qty, 0);
@@ -97,14 +97,19 @@ const Header = ({ searchTerm, setSearchTerm, cart }) => {
             <Heart size={20} />
           </Link>
 
-          <Link to="/cart" className="relative shrink-0 hover:text-amber-600 transition-colors">
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label="Open shopping bag"
+            className="relative shrink-0 transition-transform hover:text-amber-600 active:scale-95"
+          >
             <ShoppingCart size={20} />
             {cartCount > 0 && (
-              <span className="absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-black">
+              <span className="absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-black">
                 {cartCount}
               </span>
             )}
-          </Link>
+          </button>
         </div>
       </nav>
     </div>

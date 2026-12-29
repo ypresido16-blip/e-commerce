@@ -1,8 +1,9 @@
 import { useOutletContext, useNavigate } from "react-router-dom"
-import { Minus, Plus, Trash2, ArrowLeft, ArrowRight, Lock, ShoppingBag } from "lucide-react"
+import { Minus, Plus, Trash2, ArrowLeft, ArrowRight, Heart, Lock } from "lucide-react"
+import RecommendedPieces from "./RecommendedPieces"
 
 const Cart = () => {
-  const { cart, increaseQty, decreaseQty, setCart } = useOutletContext()
+  const { cart, increaseQty, decreaseQty, setCart, addToCart, wishlist, toggleWishlist } = useOutletContext()
   const navigate = useNavigate()
 
   const totalItems = cart.reduce((sum, item) => sum + item.qty, 0)
@@ -39,28 +40,74 @@ const Cart = () => {
       <div className=" w-85%  max-w-full  flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDf] pb-32 md:rounded-t-none md:pb-2">
 
         {cart.length === 0 ? (
-          <div className="flex min-h-[350px] flex-col items-center justify-center px-4 text-center">
+          <div className="pb-10 pt-10 md:pt-14">
+            <div className="mx-auto flex max-w-lg flex-col items-center justify-center px-6 text-center">
+              {/* Editorial luxury bag illustration */}
+              <div className="relative mb-6 flex h-32 w-32 items-center justify-center">
+                <div className="absolute inset-0 rounded-full border border-dashed border-gold/45" />
+                <div className="flex h-24 w-24 items-center justify-center rounded-full border border-gold/30 bg-white shadow-[0_12px_32px_rgba(184,134,11,0.12)]">
+                  <svg
+                    viewBox="0 0 64 64"
+                    className="h-12 w-12 text-stone-800"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M16 24h32l-3 30H19L16 24Z" />
+                    <path d="M24 24v-4a8 8 0 0 1 16 0v4" stroke="#B8860B" />
+                    <path d="M25 34c3 3 11 3 14 0" stroke="#B8860B" />
+                  </svg>
+                </div>
+              </div>
 
-            <ShoppingBag size={45} strokeWidth={1} className="mb-5 text-stone-400" />
+              <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-gold-dark">
+                House of Althea · Lagos
+              </p>
 
-            <h2
-              className="text-3xl text-stone-800"
-              style={{ fontFamily: "Cormorant Garamond, serif" }}
-            >
-              Your showroom is empty
-            </h2>
+              <h2
+                className="mt-2 text-3xl font-light text-stone-900 md:text-4xl"
+                style={{ fontFamily: "Cormorant Garamond, serif" }}
+              >
+                Your showroom bag is empty
+              </h2>
 
-            <p className="mt-3 text-sm text-stone-500">
-              Discover something beautiful for your collection.
-            </p>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-stone-500">
+                Discover tailored ready-to-wear silhouettes, statement bags, and timeless essentials crafted for your wardrobe.
+              </p>
 
-            <button
-              onClick={() => navigate("/shop")}
-              className="mt-7 bg-black px-8 py-3 rounded-2xl text-xs tracking-widest text-white transition hover:bg-amber-700"
-            >
-              EXPLORE COLLECTION
-            </button>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate("/shop")}
+                  className="inline-flex items-center gap-2 rounded-full bg-black px-8 py-3.5 text-xs font-medium tracking-[0.2em] text-[#F8EEDF] shadow-sm transition hover:bg-gold hover:text-white active:scale-[0.98]"
+                >
+                  CONTINUE SHOPPING
+                  <ArrowRight size={14} />
+                </button>
 
+                {wishlist?.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/wishlist")}
+                    className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white/80 px-6 py-3.5 text-xs font-medium tracking-[0.18em] text-stone-800 transition hover:border-gold hover:bg-white"
+                  >
+                    <Heart size={13} className="text-gold-dark" />
+                    VIEW WISHLIST ({wishlist.length})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <RecommendedPieces
+              title="Recommended Pieces"
+              subtitle="Start your bag with our favourites"
+              addToCart={addToCart}
+              wishlist={wishlist}
+              toggleWishlist={toggleWishlist}
+            />
           </div>
         ) : (
 

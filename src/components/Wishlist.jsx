@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useOutletContext, useNavigate } from "react-router-dom"
-import { ArrowLeft, Check, Heart, ShoppingBag, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, ShoppingBag, Trash2 } from "lucide-react"
+import RecommendedPieces from "./RecommendedPieces"
 
 const Wishlist = () => {
   const { wishlist, toggleWishlist, addToCart } = useOutletContext()
@@ -42,28 +43,60 @@ const Wishlist = () => {
       <div className="w-full flex-1 overflow-hidden rounded-t-[30px] bg-[#F8EEDF] pb-32 md:rounded-t-none md:pb-2">
 
         {wishlist.length === 0 ? (
-          <div className="flex min-h-[350px] flex-col items-center justify-center px-4 text-center">
+          <div className="pb-10 pt-10 md:pt-14">
+            <div className="mx-auto flex max-w-lg flex-col items-center justify-center px-6 text-center">
+              {/* Editorial luxury wishlist illustration */}
+              <div className="relative mb-6 flex h-32 w-32 items-center justify-center">
+                <div className="absolute inset-0 rounded-full border border-dashed border-gold/45" />
+                <div className="flex h-24 w-24 items-center justify-center rounded-full border border-gold/30 bg-white shadow-[0_12px_32px_rgba(184,134,11,0.12)]">
+                  <svg
+                    viewBox="0 0 64 64"
+                    className="h-12 w-12 text-stone-800"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M32 50S13 38.4 13 24.5a9.5 9.5 0 0 1 19-1.5 9.5 9.5 0 0 1 19 1.5C51 38.4 32 50 32 50Z" />
+                    <path d="M32 10v4M17 12l2.5 2.5M47 12l-2.5 2.5" stroke="#B8860B" />
+                  </svg>
+                </div>
+              </div>
 
-            <Heart size={45} strokeWidth={1} className="mb-5 text-stone-400" />
+              <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-gold-dark">
+                Your Private Edit
+              </p>
 
-            <h2
-              className="text-3xl text-stone-800"
-              style={{ fontFamily: "Cormorant Garamond, serif" }}
-            >
-              Your wishlist is empty
-            </h2>
+              <h2
+                className="mt-2 text-3xl font-light text-stone-900 md:text-4xl"
+                style={{ fontFamily: "Cormorant Garamond, serif" }}
+              >
+                Your wishlist is empty
+              </h2>
 
-            <p className="mt-3 text-sm text-stone-500">
-              Save the pieces you love and find them here.
-            </p>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-stone-500">
+                Tap the heart on any House of Althea piece to curate your personal edit and revisit it anytime.
+              </p>
 
-            <button
-              onClick={() => navigate("/shop")}
-              className="mt-7 bg-black px-8 rounded-2xl py-3 text-xs tracking-widest text-white transition hover:bg-amber-700"
-            >
-              EXPLORE COLLECTION
-            </button>
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="mt-7 inline-flex items-center gap-2 rounded-full bg-black px-8 py-3.5 text-xs font-medium tracking-[0.2em] text-[#F8EEDF] shadow-sm transition hover:bg-gold hover:text-white active:scale-[0.98]"
+              >
+                CONTINUE SHOPPING
+                <ArrowRight size={14} />
+              </button>
+            </div>
 
+            <RecommendedPieces
+              title="Pieces Worth Saving"
+              subtitle="Explore the latest collection"
+              addToCart={addToCart}
+              wishlist={wishlist}
+              toggleWishlist={toggleWishlist}
+            />
           </div>
         ) : (
 

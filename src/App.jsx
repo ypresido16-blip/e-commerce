@@ -13,6 +13,7 @@ import About from './components/About'
 import Contact from './components/Contact'
 import BottomNav from './components/BottomNav'
 import ClothLoader from './components/ClothLoader'
+import CartDrawer from './components/CartDrawer'
 import {
   clearUserSession,
   getStoredUser,
@@ -42,6 +43,7 @@ const Layout = () => {
   const [token, setToken] = useState(() => getStoredUserToken())
   const [user, setUser] = useState(() => getStoredUser())
   const [toast, setToast] = useState(null)
+  const [isCartOpen, setIsCartOpen] = useState(false)
   const toastTimerRef = useRef(null)
   const [cart, setCart] = useState(() => {
     const savedCart = localStorage.getItem("hoa-cart")
@@ -165,7 +167,12 @@ const Layout = () => {
 
   return (
     <div>
-      <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} cart={cart} />
+      <Header
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        cart={cart}
+        onOpenCart={() => setIsCartOpen(true)}
+      />
 
       <Suspense fallback={<ClothLoader label="Loading" />}>
         <Outlet context={{
@@ -208,6 +215,15 @@ const Layout = () => {
           Chat with us
         </span>
       </a>
+
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cart={cart}
+        increaseQty={increaseQty}
+        decreaseQty={decreaseQty}
+        setCart={setCart}
+      />
 
       <BottomNav />
     </div>

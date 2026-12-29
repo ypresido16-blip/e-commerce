@@ -1,4 +1,5 @@
 import { useRef, useEffect } from "react"
+import { useNavigate } from "react-router-dom"
 import "@google/model-viewer"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
@@ -17,6 +18,7 @@ ScrollTrigger.config({ ignoreMobileResize: true })
 const FeatureCategory = () => {
   const sectionRef = useRef(null)
   const modelRefs = useRef([])
+  const navigate = useNavigate()
 
   useEffect(() => {
     const orbit = { angle: 0 }
@@ -133,9 +135,15 @@ const FeatureCategory = () => {
         style={{ perspective: "1000px" }}
       >
         {MODELS.map((item, index) => (
-          <div key={item.name} className="category-card flex shrink-0 flex-col items-center gap-2">
+          <button
+            key={item.name}
+            type="button"
+            onClick={() => navigate(`/shop?category=${encodeURIComponent(item.name)}`)}
+            aria-label={`Browse ${item.name}`}
+            className="category-card group flex shrink-0 cursor-pointer flex-col items-center gap-2 focus:outline-none"
+          >
             <div
-              className={`${item.tile} ${item.border} w-28 h-28 rounded-2xl border bg-white/60 flex items-center justify-center overflow-hidden`}
+              className={`${item.tile} ${item.border} relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl border bg-white/70 transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-gold group-hover:bg-white group-hover:shadow-[0_10px_28px_rgba(184,134,11,0.32)] group-focus-visible:ring-2 group-focus-visible:ring-gold group-active:scale-95`}
             >
               <model-viewer
                 ref={(el) => {
@@ -149,8 +157,10 @@ const FeatureCategory = () => {
                 style={{ width: "100%", height: "100%", pointerEvents: "none", background: "transparent" }}
               />
             </div>
-            <span className="text-sm tracking-wide">{item.name}</span>
-          </div>
+            <span className="text-sm tracking-wide text-stone-800 transition-colors group-hover:text-gold-dark">
+              {item.name}
+            </span>
+          </button>
         ))}
       </div>
     </div>

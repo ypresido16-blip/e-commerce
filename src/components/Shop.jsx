@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { useOutletContext, useNavigate } from "react-router-dom"
+import { useEffect, useState } from "react"
+import { useOutletContext, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeft, ArrowUpDown } from "lucide-react"
 import ProductGrid from "./ProductGrid"
 import tailor from "../assets/tailor.jpg"
@@ -30,10 +30,35 @@ const Shop = () => {
     toggleWishlist
   } = useOutletContext()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  const [activeFilter, setActiveFilter] = useState("All")
+  const getValidCategory = (raw) => {
+    if (!raw) return "All"
+    const match = FILTERS.find((f) => f.toLowerCase() === raw.trim().toLowerCase())
+    return match || "All"
+  }
+
+  const [activeFilter, setActiveFilter] = useState(() =>
+    getValidCategory(searchParams.get("category"))
+  )
   const [sortBy, setSortBy] = useState("newest")
   const [priceRange, setPriceRange] = useState("all")
+
+  useEffect(() => {
+    const paramFilter = getValidCategory(searchParams.get("category"))
+    setActiveFilter(paramFilter)
+  }, [searchParams])
+
+  const handleSelectFilter = (filter) => {
+    setActiveFilter(filter)
+    const next = new URLSearchParams(searchParams)
+    if (filter === "All") {
+      next.delete("category")
+    } else {
+      next.set("category", filter)
+    }
+    setSearchParams(next, { replace: true })
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-black md:px-6 lg:px-10">
@@ -78,7 +103,7 @@ const Shop = () => {
           {FILTERS.map((filter) => (
             <button
               key={filter}
-              onClick={() => setActiveFilter(filter)}
+              onClick={() => handleSelectFilter(filter)}
               className={`shrink-0 rounded-full px-5 py-2 text-sm transition ${
                 filter === activeFilter
                   ? "bg-gold font-medium text-white"

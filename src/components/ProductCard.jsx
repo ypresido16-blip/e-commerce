@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   Heart,
@@ -118,11 +119,17 @@ const ProductCard = ({
       );
     }
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKeyDown = (e) => {
       if (e.key === "Escape") setQuickViewOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [quickViewOpen]);
 
   const openQuickView = (e) => {
@@ -298,19 +305,20 @@ const ProductCard = ({
       </div>
 
       {/* Quick-View Modal */}
-      {quickViewOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Quick view ${product.name}`}
-          onClick={() => setQuickViewOpen(false)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
-        >
+      {quickViewOpen &&
+        createPortal(
           <div
-            ref={modalCardRef}
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-[#FFFDF9] p-5 text-stone-900 shadow-2xl sm:rounded-3xl sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Quick view ${product.name}`}
+            onClick={() => setQuickViewOpen(false)}
+            className="fixed inset-0 z-[80] flex items-end justify-center bg-black/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
+            <div
+              ref={modalCardRef}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-[#FFFDF9] p-5 pb-8 text-stone-900 shadow-2xl sm:rounded-3xl sm:p-6"
+            >
             <button
               type="button"
               onClick={() => setQuickViewOpen(false)}
@@ -476,8 +484,9 @@ const ProductCard = ({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 };
