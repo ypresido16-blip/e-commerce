@@ -89,11 +89,11 @@ const Header = ({ searchTerm, setSearchTerm, cart, onOpenCart }) => {
             </button>
           )}
 
-          <Link to="/profile" className="shrink-0 hover:text-amber-600 transition-colors">
+          <Link to="/profile" aria-label="Profile" className="hidden shrink-0 hover:text-amber-600 transition-colors md:block">
             <User size={20} />
           </Link>
 
-          <Link to="/wishlist" className="shrink-0 hover:text-amber-600 transition-colors">
+          <Link to="/wishlist" aria-label="Wishlist" className="hidden shrink-0 hover:text-amber-600 transition-colors md:block">
             <Heart size={20} />
           </Link>
 

@@ -141,7 +141,7 @@ const ProductCard = ({
 
   return (
     <>
-      <div className="product-card group flex w-[38%] shrink-0 snap-start flex-col md:w-auto">
+      <div className="product-card group flex w-[46%] shrink-0 snap-start flex-col md:w-auto">
 
         {/* Picture: rounded on phones, sharp corners on desktop */}
         <div

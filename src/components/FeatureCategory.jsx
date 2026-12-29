@@ -123,12 +123,12 @@ const FeatureCategory = () => {
       ref={sectionRef}
       className="overflow-hidden bg-[#F8EEDF] pt-4 pb-1 md:py-0"
     >
-      <h1
+      <h2
         className="font-bold text-2xl md:text-3xl text-center my-2 md:my-4"
         style={{ fontFamily: "Cormorant Garamond, serif" }}
       >
         FEATURED CATEGORY
-      </h1>
+      </h2>
 
       <div
         className="mx-auto grid w-full max-w-xs grid-cols-2 justify-items-center gap-x-6 gap-y-4 px-4 py-2 md:mx-0 md:flex md:max-w-none md:justify-center md:gap-10 md:overflow-x-auto md:px-4 md:py-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
