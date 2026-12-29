@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Outlet, useOutletContext } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { MessageCircle } from 'lucide-react'
 import Lenis from 'lenis'
 import gsap from 'gsap'
@@ -91,6 +91,18 @@ const Layout = () => {
     }
   }, [])
 
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => {
+    if (!hash) return
+    const targetId = hash.slice(1)
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId)
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" })
+    }, 120)
+    return () => clearTimeout(timer)
+  }, [pathname, hash])
+
   useEffect(() => {
     localStorage.setItem("hoa-cart", JSON.stringify(cart))
   }, [cart])
@@ -99,18 +111,17 @@ const Layout = () => {
     localStorage.setItem("hoa-wishlist", JSON.stringify(wishlist))
   }, [wishlist])
 
+  const getCartKey = (item) => `${item._id}::${item.selectedSize || ""}`
+
   const addToCart = (product) => {
+    const incomingKey = getCartKey(product)
     setCart((prev) => {
-      const found = prev.find((item) => item._id === product._id)
+      const found = prev.find((item) => getCartKey(item) === incomingKey)
 
       if (found) {
         return prev.map((item) =>
-          item._id === product._id
-            ? {
-                ...item,
-                qty: item.qty + 1,
-                selectedSize: product.selectedSize || item.selectedSize,
-              }
+          getCartKey(item) === incomingKey
+            ? { ...item, qty: item.qty + 1 }
             : item
         )
       }
@@ -128,9 +139,10 @@ const Layout = () => {
   const increaseQty = (product) => addToCart(product)
 
   const decreaseQty = (product) => {
+    const targetKey = getCartKey(product)
     setCart((prev) =>
       prev.flatMap((item) => {
-        if (item._id !== product._id) return [item]
+        if (getCartKey(item) !== targetKey) return [item]
         if (item.qty <= 1) return []
         return [{ ...item, qty: item.qty - 1 }]
       })
@@ -294,7 +306,7 @@ const App = () => {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
-          <Route path="/Wishlist" element={<Wishlist />} />
+          <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />

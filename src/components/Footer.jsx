@@ -1,4 +1,10 @@
+import { Link } from "react-router-dom"
 
+const FOOTER_LINKS = [
+  { label: "Collection", to: "/shop" },
+  { label: "About Us", to: "/#about" },
+  { label: "Contact Us", to: "/#contact-us" },
+]
 
 const Footer = () => {
   return (
@@ -34,14 +40,14 @@ const Footer = () => {
           </h3>
 
           <ul className="flex flex-col gap-3">
-            {["Collection", "About Us", "Contact Us"].map((link) => (
-              <li key={link}>
-                <a
-                  href="#"
+            {FOOTER_LINKS.map((link) => (
+              <li key={link.label}>
+                <Link
+                  to={link.to}
                   className="text-gray-400 text-sm tracking-widest hover:text-amber-600 transition-colors flex items-center gap-2"
                 >
-                  {link.toUpperCase()}
-                </a>
+                  {link.label.toUpperCase()}
+                </Link>
               </li>
             ))}
           </ul>
@@ -57,7 +63,7 @@ const Footer = () => {
           </h3>
 
           <a
-            href="https://wa.me/2348100462703"
+            href="https://wa.me/2348066131958"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-3 text-gray-400 text-sm tracking-widest hover:text-green-500 transition-colors"

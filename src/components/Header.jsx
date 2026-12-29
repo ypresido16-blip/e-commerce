@@ -46,11 +46,11 @@ const Header = ({ searchTerm, setSearchTerm, cart, onOpenCart }) => {
             Shop
           </Link>
 
-          <Link to="/profile" className="hover:text-amber-600 transition-colors">
+          <Link to="/#about" className="hover:text-amber-600 transition-colors">
             About Us
           </Link>
 
-          <Link to="/profile" className="hover:text-amber-600 transition-colors">
+          <Link to="/#contact-us" className="hover:text-amber-600 transition-colors">
             Contact Us
           </Link>
         </div>

@@ -12,8 +12,11 @@ const Cart = () => {
     0
   )
 
+  const getCartKey = (item) => `${item._id}::${item.selectedSize || ""}`
+
   const removeItem = (product) => {
-    setCart((prev) => prev.filter((item) => item._id !== product._id))
+    const targetKey = getCartKey(product)
+    setCart((prev) => prev.filter((item) => getCartKey(item) !== targetKey))
   }
 
   return (
@@ -126,7 +129,7 @@ const Cart = () => {
                 {cart.map((item) => (
 
                   <div
-                    key={item._id}
+                    key={getCartKey(item)}
                     className="flex gap-3 pb-7 sm:gap-5 md:gap-7"
                   >
 
@@ -136,6 +139,8 @@ const Cart = () => {
                       <img
                         src={item.image}
                         alt={item.name}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
 
@@ -156,6 +161,12 @@ const Cart = () => {
                         >
                           {item.name}
                         </h3>
+
+                        {item.selectedSize && (
+                          <p className="mt-1 text-xs uppercase tracking-[0.14em] text-stone-500">
+                            Size: {item.selectedSize}
+                          </p>
+                        )}
 
                         <p className="mt-2 text-sm font-medium text-stone-700">
                           ₦{Number(item.price).toLocaleString()}

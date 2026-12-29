@@ -22,8 +22,11 @@ const CartDrawer = ({ isOpen, onClose, cart, increaseQty, decreaseQty, setCart }
     }
   }, [isOpen, onClose])
 
-  const removeItem = (id) => {
-    setCart((prev) => prev.filter((item) => item._id !== id))
+  const getCartKey = (item) => `${item._id}::${item.selectedSize || ""}`
+
+  const removeItem = (target) => {
+    const targetKey = getCartKey(target)
+    setCart((prev) => prev.filter((item) => getCartKey(item) !== targetKey))
   }
 
   const goTo = (path) => {
@@ -109,7 +112,7 @@ const CartDrawer = ({ isOpen, onClose, cart, increaseQty, decreaseQty, setCart }
             <ul className="space-y-4">
               {cart.map((item) => (
                 <li
-                  key={item._id}
+                  key={getCartKey(item)}
                   className="flex gap-3.5 rounded-2xl border border-stone-200/80 bg-white/85 p-3 shadow-sm transition hover:border-gold/50"
                 >
                   <button
@@ -120,6 +123,8 @@ const CartDrawer = ({ isOpen, onClose, cart, increaseQty, decreaseQty, setCart }
                     <img
                       src={item.image}
                       alt={item.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </button>
@@ -135,7 +140,7 @@ const CartDrawer = ({ isOpen, onClose, cart, increaseQty, decreaseQty, setCart }
                         </h3>
                         <button
                           type="button"
-                          onClick={() => removeItem(item._id)}
+                          onClick={() => removeItem(item)}
                           aria-label={`Remove ${item.name}`}
                           className="shrink-0 p-0.5 text-stone-400 transition hover:text-red-600"
                         >
