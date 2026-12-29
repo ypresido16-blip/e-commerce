@@ -1,13 +1,24 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Heart, Plus, Minus } from "lucide-react";
+import {
+  Heart,
+  Plus,
+  Minus,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ShoppingBag,
+  MessageCircle,
+  ArrowRight,
+} from "lucide-react";
 import gsap from "gsap";
 
 const getSizesForCategory = (category = "") => {
   const cat = String(category).toLowerCase();
-  if (cat === "clothes") return ["S", "M", "L", "XL"];
-  if (cat === "shoes") return ["39", "40", "41", "42", "43"];
-  return [];
+  if (cat === "clothes") return ["XS", "S", "M", "L", "XL", "XXL"];
+  if (cat === "shoes") return ["38", "39", "40", "41", "42", "43", "44"];
+  return ["One Size"];
 };
 
 const ProductCard = ({
@@ -21,19 +32,31 @@ const ProductCard = ({
   toggleWishlist,
 }) => {
   const navigate = useNavigate();
-  const sizes = getSizesForCategory(product.category);
-  const [selectedSize, setSelectedSize] = useState(
-    sizes.includes("M") ? "M" : sizes.includes("41") ? "41" : sizes[0] || ""
-  );
   const originalPrice = Number(product.price);
   const totalPrice = originalPrice * cartQty;
+
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
+  const [qvImageIdx, setQvImageIdx] = useState(0);
+  const availableSizes = useMemo(
+    () => getSizesForCategory(product.category),
+    [product.category]
+  );
+  const [selectedSize, setSelectedSize] = useState(() => availableSizes[0] || "One Size");
+
+  const gallery = useMemo(() => {
+    const list =
+      Array.isArray(product.images) && product.images.length > 0
+        ? product.images
+        : [product.image];
+    return Array.from(new Set(list.filter(Boolean)));
+  }, [product.image, product.images]);
 
   const openDetail = () => {
     navigate(`/product/${product._id}`, { state: { product } });
   };
 
   const handleOrder = () => {
-    onOrder(selectedSize ? { ...product, selectedSize } : product, cartQty, totalPrice);
+    onOrder(product, cartQty, totalPrice);
   };
 
   // phone buttons: the pill splits into minus, count and plus
@@ -43,6 +66,7 @@ const ProductCard = ({
   const countRef = useRef(null);
   const minusRef = useRef(null);
   const plusRef = useRef(null);
+  const modalCardRef = useRef(null);
   const inCart = cartQty > 0;
   const firstTime = useRef(true);
 
@@ -82,185 +106,379 @@ const ProductCard = ({
     });
   }, [inCart]);
 
+  // Quick-view modal entrance + Escape key
+  useEffect(() => {
+    if (!quickViewOpen) return;
+
+    if (modalCardRef.current) {
+      gsap.fromTo(
+        modalCardRef.current,
+        { y: 24, scale: 0.96, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.28, ease: "power3.out", clearProps: "transform" }
+      );
+    }
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setQuickViewOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [quickViewOpen]);
+
+  const openQuickView = (e) => {
+    e.stopPropagation();
+    setQvImageIdx(0);
+    setSelectedSize(availableSizes[0] || "One Size");
+    setQuickViewOpen(true);
+  };
+
   return (
-    <div className="product-card group flex w-[38%] shrink-0 snap-start flex-col md:w-auto">
+    <>
+      <div className="product-card group flex w-[38%] shrink-0 snap-start flex-col md:w-auto">
 
-      {/* Picture: rounded on phones, sharp corners on desktop */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={openDetail}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openDetail();
-          }
-        }}
-        className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-white/60 md:rounded-none"
-      >
-
-        <img
-          src={product.image}
-          alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
-
-        {/* Wishlist */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleWishlist(product);
-          }}
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className={`absolute right-2 top-2 z-10 rounded-full bg-white/85 p-2 transition-colors hover:bg-white ${
-            isWishlisted ? "text-red-500" : "text-stone-500"
-          }`}
-        >
-          <Heart size={16} fill={isWishlisted ? "currentColor" : "none"} />
-        </button>
-
-        {/* PHONE: pill that splits into minus, count and plus */}
+        {/* Picture: rounded on phones, sharp corners on desktop */}
         <div
-          ref={holderRef}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-2 bottom-2 flex h-9 justify-center md:hidden"
-        >
-          <button
-            ref={minusRef}
-            onClick={() => decreaseQty(product)}
-            aria-label="Decrease quantity"
-            className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-black text-white shadow-md"
-            style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
-          >
-            <Minus size={16} />
-          </button>
-
-          <button
-            ref={plusRef}
-            onClick={() => increaseQty(product)}
-            aria-label="Increase quantity"
-            className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md"
-            style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
-          >
-            <Plus size={16} />
-          </button>
-
-          <button
-            ref={pillRef}
-            onClick={() => !inCart && onAddToCart(product)}
-            aria-label={inCart ? `${cartQty} in bag` : "Add to bag"}
-            className="relative z-10 flex h-9 w-full items-center justify-center overflow-hidden rounded-full bg-white/90 text-xs font-medium text-black shadow-md"
-          >
-            <span ref={wordsRef} className="flex items-center gap-1 whitespace-nowrap">
-              <Plus size={14} />
-              Add to Bag
-            </span>
-            <span
-              ref={countRef}
-              className="absolute inset-0 flex items-center justify-center bg-gold text-sm font-semibold text-black"
-              style={{ opacity: 0 }}
-            >
-              {cartQty}
-            </span>
-          </button>
-        </div>
-
-        {/* DESKTOP: Add to Bag, or minus and plus.
-            Add to Bag shows when the mouse is over the card */}
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-2 bottom-2 hidden md:block"
-        >
-          {cartQty === 0 ? (
-            <button
-              onClick={() => onAddToCart(selectedSize ? { ...product, selectedSize } : product)}
-              className="flex w-full items-center justify-center gap-1 rounded-lg bg-white/90 py-2 text-xs font-medium text-black transition hover:bg-gold hover:text-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
-            >
-              <Plus size={14} />
-              Add to Bag
-            </button>
-          ) : (
-            <div className="flex items-center justify-between rounded-lg bg-white/90 px-3 py-1.5 text-black">
-              <button
-                onClick={() => decreaseQty(product)}
-                aria-label="Decrease quantity"
-                className="p-1 hover:text-gold active:scale-75"
-              >
-                <Minus size={16} />
-              </button>
-
-              <span className="text-sm font-semibold">{cartQty}</span>
-
-              <button
-                onClick={() => increaseQty(product)}
-                aria-label="Increase quantity"
-                className="p-1 hover:text-gold active:scale-75"
-              >
-                <Plus size={16} />
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Name and price: stacked on phones, side by side on desktop */}
-      <div className="flex flex-col gap-1 px-1 pt-2 md:flex-row md:items-start md:justify-between md:gap-3">
-
-        <button
-          type="button"
+          role="button"
+          tabIndex={0}
           onClick={openDetail}
-          className="min-w-0 truncate text-left text-sm text-stone-900 font-['Cormorant_Garamond',serif] transition hover:text-gold-dark md:font-sans md:text-sm md:uppercase"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openDetail();
+            }
+          }}
+          className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-white/60 md:rounded-none"
         >
-          {product.name}
-        </button>
 
-        <p className="whitespace-nowrap text-sm font-bold text-stone-900 md:text-sm md:font-semibold md:text-gold">
-          ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}
-        </p>
+          <img
+            src={product.image}
+            alt={product.name}
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+
+          {/* Quick View */}
+          <button
+            type="button"
+            onClick={openQuickView}
+            aria-label={`Quick view ${product.name}`}
+            className="absolute left-2 top-2 z-10 rounded-full bg-white/85 p-2 text-stone-700 transition hover:bg-white hover:text-black lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+          >
+            <Eye size={15} />
+          </button>
+
+          {/* Wishlist */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleWishlist(product);
+            }}
+            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            className={`absolute right-2 top-2 z-10 rounded-full bg-white/85 p-2 transition-colors hover:bg-white ${
+              isWishlisted ? "text-red-500" : "text-stone-500"
+            }`}
+          >
+            <Heart size={16} fill={isWishlisted ? "currentColor" : "none"} />
+          </button>
+
+          {/* PHONE: pill that splits into minus, count and plus */}
+          <div
+            ref={holderRef}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-x-2 bottom-2 flex h-9 justify-center md:hidden"
+          >
+            <button
+              ref={minusRef}
+              onClick={() => decreaseQty(product)}
+              aria-label="Decrease quantity"
+              className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-black text-white shadow-md"
+              style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
+            >
+              <Minus size={16} />
+            </button>
+
+            <button
+              ref={plusRef}
+              onClick={() => increaseQty(product)}
+              aria-label="Increase quantity"
+              className="absolute top-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-md"
+              style={{ left: "calc(50% - 18px)", opacity: 0, transform: "scale(0.6)", pointerEvents: "none" }}
+            >
+              <Plus size={16} />
+            </button>
+
+            <button
+              ref={pillRef}
+              onClick={() => !inCart && onAddToCart(product)}
+              aria-label={inCart ? `${cartQty} in bag` : "Add to bag"}
+              className="relative z-10 flex h-9 w-full items-center justify-center overflow-hidden rounded-full bg-white/90 text-xs font-medium text-black shadow-md"
+            >
+              <span ref={wordsRef} className="flex items-center gap-1 whitespace-nowrap">
+                <Plus size={14} />
+                Add to Bag
+              </span>
+              <span
+                ref={countRef}
+                className="absolute inset-0 flex items-center justify-center bg-gold text-sm font-semibold text-black"
+                style={{ opacity: 0 }}
+              >
+                {cartQty}
+              </span>
+            </button>
+          </div>
+
+          {/* DESKTOP: Add to Bag, or minus and plus.
+              Add to Bag shows when the mouse is over the card */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-x-2 bottom-2 hidden md:block"
+          >
+            {cartQty === 0 ? (
+              <button
+                onClick={() => onAddToCart(product)}
+                className="flex w-full items-center justify-center gap-1 rounded-lg bg-white/90 py-2 text-xs font-medium text-black transition hover:bg-gold hover:text-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+              >
+                <Plus size={14} />
+                Add to Bag
+              </button>
+            ) : (
+              <div className="flex items-center justify-between rounded-lg bg-white/90 px-3 py-1.5 text-black">
+                <button
+                  onClick={() => decreaseQty(product)}
+                  aria-label="Decrease quantity"
+                  className="p-1 hover:text-gold active:scale-75"
+                >
+                  <Minus size={16} />
+                </button>
+
+                <span className="text-sm font-semibold">{cartQty}</span>
+
+                <button
+                  onClick={() => increaseQty(product)}
+                  aria-label="Increase quantity"
+                  className="p-1 hover:text-gold active:scale-75"
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Name and price: stacked on phones, side by side on desktop */}
+        <div className="flex flex-col gap-1 px-1 pt-2 md:flex-row md:items-start md:justify-between md:gap-3">
+
+          <button
+            type="button"
+            onClick={openDetail}
+            className="min-w-0 truncate text-left text-sm text-stone-900 font-['Cormorant_Garamond',serif] transition hover:text-gold-dark md:font-sans md:text-sm md:uppercase"
+          >
+            {product.name}
+          </button>
+
+          <p className="whitespace-nowrap text-sm font-bold text-stone-900 md:text-sm md:font-semibold md:text-gold">
+            ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}
+          </p>
+        </div>
+
+        {product.description && (
+          <p className="mt-1 hidden md:line-clamp-2 px-1 text-[11px] text-stone-500">
+            {product.description}
+          </p>
+        )}
+
+        {/* Order on WhatsApp */}
+        {cartQty > 0 && (
+          <button
+            onClick={handleOrder}
+            className="mt-2 hidden md:block w-full rounded-full bg-black py-2 text-xs font-semibold text-white transition hover:bg-gold md:rounded-none"
+          >
+            Order
+          </button>
+        )}
       </div>
 
-      {product.description && (
-        <p className="mt-1 hidden md:line-clamp-2 px-1 text-[11px] text-stone-500">
-          {product.description}
-        </p>
-      )}
-
-      {/* Desktop quick size selector */}
-      {sizes.length > 0 && (
+      {/* Quick-View Modal */}
+      {quickViewOpen && (
         <div
-          onClick={(e) => e.stopPropagation()}
-          className="mt-2 hidden flex-wrap gap-1 px-1 md:flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Quick view ${product.name}`}
+          onClick={() => setQuickViewOpen(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
         >
-          {sizes.map((size) => {
-            const active = size === selectedSize;
-            return (
-              <button
-                key={size}
-                type="button"
-                onClick={() => setSelectedSize(size)}
-                className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
-                  active
-                    ? "border-stone-900 bg-stone-900 text-[#F8EEDF]"
-                    : "border-stone-300/80 bg-white/70 text-stone-700 hover:border-gold"
-                }`}
-              >
-                {size}
-              </button>
-            );
-          })}
+          <div
+            ref={modalCardRef}
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-[#FFFDF9] p-5 text-stone-900 shadow-2xl sm:rounded-3xl sm:p-6"
+          >
+            <button
+              type="button"
+              onClick={() => setQuickViewOpen(false)}
+              aria-label="Close quick view"
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-700 transition hover:bg-stone-200"
+            >
+              <X size={17} />
+            </button>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-center">
+              {/* Gallery Preview */}
+              <div>
+                <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-[#F4F1EA]">
+                  <img
+                    src={gallery[qvImageIdx] || product.image}
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                  />
+                  {gallery.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQvImageIdx(
+                            (prev) => (prev - 1 + gallery.length) % gallery.length
+                          )
+                        }
+                        aria-label="Previous photo"
+                        className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm"
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQvImageIdx((prev) => (prev + 1) % gallery.length)
+                        }
+                        aria-label="Next photo"
+                        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm"
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {gallery.length > 1 && (
+                  <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+                    {gallery.map((url, idx) => (
+                      <button
+                        key={`${url}-${idx}`}
+                        type="button"
+                        onClick={() => setQvImageIdx(idx)}
+                        className={`aspect-[3/4] w-12 shrink-0 overflow-hidden rounded-lg border-2 ${
+                          idx === qvImageIdx ? "border-gold" : "border-transparent opacity-65"
+                        }`}
+                      >
+                        <img src={url} alt="" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Product Details */}
+              <div className="flex flex-col">
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-dark">
+                  House of Althea · {product.category || "Collection"}
+                </p>
+                <h2
+                  className="mt-1 pr-8 text-2xl font-semibold text-stone-900"
+                  style={{ fontFamily: "Cormorant Garamond, serif" }}
+                >
+                  {product.name}
+                </h2>
+                <p className="mt-1.5 text-lg font-bold text-stone-900 tabular-nums">
+                  ₦{originalPrice.toLocaleString()}
+                </p>
+
+                {product.description && (
+                  <p className="mt-3 line-clamp-3 text-xs leading-5 text-stone-600">
+                    {product.description}
+                  </p>
+                )}
+
+                {/* Size Selector */}
+                <div className="mt-4">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                    Size: <strong className="text-stone-900">{selectedSize}</strong>
+                  </span>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {availableSizes.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setSelectedSize(size)}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                          selectedSize === size
+                            ? "border-stone-900 bg-stone-900 text-[#F8EEDF]"
+                            : "border-stone-200 bg-white text-stone-700 hover:border-gold"
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="mt-5 grid grid-cols-2 gap-2.5">
+                  {cartQty === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => onAddToCart({ ...product, selectedSize })}
+                      className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-stone-900 px-4 text-xs font-semibold text-[#F8EEDF] transition hover:bg-gold hover:text-black"
+                    >
+                      <ShoppingBag size={14} />
+                      Add to Bag
+                    </button>
+                  ) : (
+                    <div className="flex h-11 items-center justify-between rounded-full bg-stone-100 px-3">
+                      <button
+                        type="button"
+                        onClick={() => decreaseQty(product)}
+                        className="p-1 text-stone-800 hover:text-gold"
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <span className="text-xs font-semibold tabular-nums">{cartQty} in bag</span>
+                      <button
+                        type="button"
+                        onClick={() => increaseQty(product)}
+                        className="p-1 text-stone-800 hover:text-gold"
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOrder(product, cartQty > 0 ? cartQty : 1, cartQty > 0 ? totalPrice : originalPrice)
+                    }
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-gold px-4 text-xs font-semibold text-black transition hover:bg-gold-dark"
+                  >
+                    <MessageCircle size={14} />
+                    Order
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickViewOpen(false);
+                    openDetail();
+                  }}
+                  className="mt-3 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-stone-500 transition hover:text-stone-900"
+                >
+                  View Full Details &amp; Reviews
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
-
-      {/* Order on WhatsApp */}
-      {cartQty > 0 && (
-        <button
-          onClick={handleOrder}
-          className="mt-2 hidden md:block w-full rounded-full bg-black py-2 text-xs font-semibold text-white transition hover:bg-gold md:rounded-none"
-        >
-          Order{selectedSize ? ` · ${selectedSize}` : ""}
-        </button>
-      )}
-    </div>
+    </>
   );
 };
 

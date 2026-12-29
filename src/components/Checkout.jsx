@@ -8,6 +8,7 @@ import {
   Copy,
   Gift,
   Lock,
+  MapPin,
   MessageCircle,
   ShoppingBag,
   X,
@@ -160,6 +161,41 @@ const Checkout = () => {
   const [orderDraft, setOrderDraft] = useState(null)
   const [copied, setCopied] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [selectedAddressId, setSelectedAddressId] = useState("")
+
+  const savedAddresses = (() => {
+    if (Array.isArray(user?.addresses) && user.addresses.length > 0) {
+      return user.addresses
+    }
+    try {
+      const raw = localStorage.getItem("hoa-profile")
+      const parsed = raw ? JSON.parse(raw) : null
+      return Array.isArray(parsed?.addresses) ? parsed.addresses : []
+    } catch {
+      return []
+    }
+  })()
+
+  const applySavedAddress = (addr) => {
+    if (!addr) return
+    setSelectedAddressId(addr.id || "")
+    setCustomer((prev) => ({
+      ...prev,
+      name: addr.fullName || prev.name,
+      phone: addr.phone || prev.phone,
+      address: addr.street || prev.address,
+      city: addr.city || prev.city,
+      state: NIGERIAN_STATES.includes(addr.state) ? addr.state : prev.state,
+    }))
+    setErrors((prev) => ({
+      ...prev,
+      name: "",
+      phone: "",
+      address: "",
+      city: "",
+      state: "",
+    }))
+  }
 
   useEffect(() => {
     try {
@@ -590,6 +626,47 @@ ORDER TOTAL: ₦${grandTotal.toLocaleString()}`
 
           {/* Address & Payment Card */}
           <section className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] ring-1 ring-stone-200/60">
+            {!isPickup && savedAddresses.length > 0 && (
+              <div className="border-b border-stone-100 bg-[#FAF7F2]/70 px-4 py-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                    <MapPin size={12} className="text-gold-dark" />
+                    Saved Addresses
+                  </span>
+                  <Link
+                    to="/profile"
+                    className="text-[11px] font-medium text-gold-dark transition hover:text-stone-900"
+                  >
+                    Manage
+                  </Link>
+                </div>
+                <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {savedAddresses.map((addr) => {
+                    const isSelected =
+                      selectedAddressId === addr.id ||
+                      (customer.address.trim() === (addr.street || "").trim() &&
+                        customer.city.trim() === (addr.city || "").trim())
+                    return (
+                      <button
+                        key={addr.id}
+                        type="button"
+                        onClick={() => applySavedAddress(addr)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                          isSelected
+                            ? "border-stone-900 bg-stone-900 text-[#F8EEDF]"
+                            : "border-stone-200 bg-white text-stone-700 hover:border-gold"
+                        }`}
+                      >
+                        {isSelected && <Check size={12} />}
+                        <span>{addr.label}</span>
+                        <span className="opacity-65">· {addr.city}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => setActiveSheet("address")}
@@ -822,6 +899,26 @@ ORDER TOTAL: ₦${grandTotal.toLocaleString()}`
           onClose={() => setActiveSheet(null)}
         >
           <div className="space-y-4">
+            {!isPickup && savedAddresses.length > 0 && (
+              <div className="rounded-2xl border border-stone-200/80 bg-white p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                  Use Saved Address
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {savedAddresses.map((addr) => (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => applySavedAddress(addr)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAF7F2] px-3 py-1.5 text-xs font-medium text-stone-800 transition hover:border-gold hover:bg-gold/15"
+                    >
+                      <MapPin size={12} className="text-gold-dark" />
+                      {addr.label} ({addr.city})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div>
               <label
                 htmlFor="checkout-name"
