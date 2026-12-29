@@ -19,11 +19,14 @@ import {
   Share2,
   ShoppingBag,
   Star,
+  Truck,
   X,
 } from "lucide-react";
 import { API_URL } from "../lib/auth";
+import { calculateDelivery } from "../lib/orders";
 import ClothLoader from "./ClothLoader";
 
+const RECENTLY_VIEWED_KEY = "hoa-recently-viewed";
 const WHATSAPP_NUMBER = "2348066131958";
 const serif = { fontFamily: "Cormorant Garamond, serif" };
 
@@ -219,6 +222,31 @@ const ProductDetail = () => {
     );
     return [...sameCategory, ...others].slice(0, 6);
   }, [allProducts, product]);
+
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
+
+  useEffect(() => {
+    if (!product?._id) return;
+    try {
+      const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      const list = Array.isArray(parsed) ? parsed : [];
+      const withoutCurrent = list.filter((item) => item?._id !== product._id);
+      setRecentlyViewed(withoutCurrent.slice(0, 4));
+
+      const snapshot = {
+        _id: product._id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        category: product.category,
+      };
+      const updated = [snapshot, ...withoutCurrent].slice(0, 6);
+      localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage errors (e.g. private browsing quota)
+    }
+  }, [product]);
 
   const cartQty = product
     ? cart.find((item) => item._id === product._id)?.qty || 0
@@ -634,6 +662,35 @@ Link: ${window.location.href}`;
                 GO TO BAG ({cartQty})
               </button>
             )}
+
+            {/* Upfront Lagos & Nationwide Delivery Estimate */}
+            <div className="mt-4 rounded-2xl border border-stone-200/80 bg-[#FAF9F6] p-3.5 text-xs text-stone-700">
+              <div className="mb-2 flex items-center gap-2 font-semibold text-stone-900">
+                <Truck size={14} className="text-gold-dark" />
+                <span>Estimated Delivery</span>
+              </div>
+              <div className="space-y-1.5">
+                {[
+                  { label: "Lagos", ...calculateDelivery("Lagos") },
+                  { label: "Southwest & Abuja", ...calculateDelivery("Abuja") },
+                  { label: "Nationwide", ...calculateDelivery("Rivers") },
+                  { label: "In-Store Pickup", ...calculateDelivery("", "pickup") },
+                ].map((opt) => (
+                  <div
+                    key={opt.label}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span className="text-stone-600">
+                      {opt.label}{" "}
+                      <span className="text-stone-400">· {opt.estimate}</span>
+                    </span>
+                    <span className="shrink-0 font-semibold text-stone-900 tabular-nums">
+                      {opt.fee === 0 ? "Free" : `₦${opt.fee.toLocaleString()}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -817,6 +874,79 @@ Link: ${window.location.href}`;
                       <img
                         src={item.image}
                         alt={item.name}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWishlist?.(item);
+                        }}
+                        aria-label={
+                          wishlisted
+                            ? "Remove from wishlist"
+                            : "Add to wishlist"
+                        }
+                        className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/85 backdrop-blur-xs transition hover:bg-white ${
+                          wishlisted ? "text-red-500" : "text-stone-500"
+                        }`}
+                      >
+                        <Heart
+                          size={14}
+                          fill={wishlisted ? "currentColor" : "none"}
+                        />
+                      </button>
+                    </div>
+                    <p className="mt-2 truncate text-xs font-medium text-stone-800">
+                      {item.name}
+                    </p>
+                    <p className="text-xs font-semibold text-stone-500 tabular-nums">
+                      ₦{Number(item.price).toLocaleString()}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Recently Viewed */}
+        {recentlyViewed.length > 0 && (
+          <section className="mt-2 border-t border-stone-100 px-5 pb-8 pt-6 md:px-6">
+            <h2 className="mb-4 text-[15px] font-semibold text-stone-900">
+              Recently Viewed
+            </h2>
+
+            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4 md:gap-4">
+              {recentlyViewed.map((item) => {
+                const wishlisted = wishlist.some((w) => w._id === item._id);
+                return (
+                  <article
+                    key={item._id}
+                    className="w-[46%] shrink-0 snap-start md:w-auto"
+                  >
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        navigate(`/product/${item._id}`, {
+                          state: { product: item },
+                        })
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          navigate(`/product/${item._id}`, {
+                            state: { product: item },
+                          });
+                        }
+                      }}
+                      className="group relative aspect-[3/4] cursor-pointer overflow-hidden rounded-2xl bg-[#F4F1EA]"
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <button
