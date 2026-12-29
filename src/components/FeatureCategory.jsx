@@ -143,7 +143,7 @@ const FeatureCategory = () => {
             className="category-card group flex shrink-0 cursor-pointer flex-col items-center gap-2 focus:outline-none"
           >
             <div
-              className={`${item.tile} ${item.border} relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl border bg-white/70 transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-gold group-hover:bg-white group-hover:shadow-[0_10px_28px_rgba(184,134,11,0.32)] group-focus-visible:ring-2 group-focus-visible:ring-gold group-active:scale-95`}
+              className={`${item.tile} ${item.border} relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl border bg-white/70 transition-[border-color,box-shadow,background-color] duration-300 group-hover:border-gold group-hover:bg-white group-hover:shadow-[0_10px_28px_rgba(184,134,11,0.32)] group-focus-visible:ring-2 group-focus-visible:ring-gold`}
             >
               <model-viewer
                 ref={(el) => {
