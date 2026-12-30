@@ -178,9 +178,9 @@ const ProductCard = ({
 
   return (
     <>
-      <div className="product-card group flex w-[46%] shrink-0 snap-start flex-col md:w-auto">
+      <div className="product-card group flex w-[46%] shrink-0 snap-start flex-col rounded-2xl border border-stone-200/75 bg-[#FFFDF9] p-2 shadow-[0_6px_18px_rgba(28,25,23,0.06)] transition-shadow duration-300 hover:shadow-[0_12px_28px_rgba(28,25,23,0.1)] md:w-auto md:p-2.5">
 
-        {/* Picture: rounded on phones, sharp corners on desktop */}
+        {/* Picture: rounded soft-tinted frame inside card */}
         <div
           role="button"
           tabIndex={0}
@@ -191,7 +191,7 @@ const ProductCard = ({
               openDetail();
             }
           }}
-          className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-[#EFECE6] md:rounded-none"
+          className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-[#F2ECE1]"
         >
 
           <img
@@ -346,51 +346,53 @@ const ProductCard = ({
           </div>
         </div>
 
-        {/* Name and price: stacked on phones, side by side on desktop */}
-        <div className="flex flex-col gap-1 px-1 pt-2 md:flex-row md:items-start md:justify-between md:gap-3">
-
-          <button
-            type="button"
-            onClick={openDetail}
-            className="min-w-0 truncate text-left text-sm text-stone-900 font-['Cormorant_Garamond',serif] transition hover:text-gold-dark md:font-sans md:text-sm md:uppercase"
-          >
-            {product.name}
-          </button>
-
-          <p className="whitespace-nowrap text-sm font-bold text-stone-900 md:text-sm md:font-semibold md:text-gold">
-            ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}
-          </p>
-        </div>
-
-        {/* Quick fabric / availability cue + real color swatches */}
-        <div className="mt-1 flex items-center justify-between gap-2 px-1">
-          <p className="truncate font-mono text-[9.5px] uppercase tracking-[0.12em] text-stone-500">
+        {/* Card info: category micro-label, bold name, accent price & swatches */}
+        <div className="flex flex-col px-1 pt-2.5 pb-1">
+          <p className="truncate font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-stone-400">
             {isOutOfStock
               ? "Out of Stock"
-              : [product.fabric, isLowStock ? `${product.stock} left` : "Ready to Ship"]
+              : [product.category || "Collection", product.fabric]
                   .filter(Boolean)
                   .join(" · ")}
           </p>
 
-          {swatches.length > 0 && (
-            <div className="flex shrink-0 items-center gap-1" aria-label="Available colors">
-              {swatches.map((color, idx) => (
-                <span
-                  key={`${color}-${idx}`}
-                  title={color}
-                  className="h-2.5 w-2.5 rounded-full border border-stone-300/90"
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
+          <button
+            type="button"
+            onClick={openDetail}
+            className="mt-0.5 min-w-0 truncate text-left text-[13.5px] font-semibold text-stone-900 transition hover:text-gold-dark md:text-sm"
+          >
+            {product.name}
+          </button>
+
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <p className="whitespace-nowrap text-[14px] font-bold tabular-nums text-gold-dark md:text-[15px]">
+              ₦{(cartQty === 0 ? originalPrice : totalPrice).toLocaleString()}
+            </p>
+
+            {swatches.length > 0 ? (
+              <div className="flex shrink-0 items-center gap-1" aria-label="Available colors">
+                {swatches.map((color, idx) => (
+                  <span
+                    key={`${color}-${idx}`}
+                    title={color}
+                    className="h-2.5 w-2.5 rounded-full border border-stone-300/90"
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+            ) : !isOutOfStock ? (
+              <span className="truncate rounded-full bg-[#F8EEDF] px-2 py-0.5 font-mono text-[8.5px] font-semibold uppercase tracking-[0.08em] text-stone-700">
+                {isLowStock ? `${product.stock} left` : "In Stock"}
+              </span>
+            ) : null}
+          </div>
+
+          {product.description && (
+            <p className="mt-1.5 hidden text-[11px] leading-4 text-stone-500 md:line-clamp-2">
+              {product.description}
+            </p>
           )}
         </div>
-
-        {product.description && (
-          <p className="mt-1 hidden md:line-clamp-2 px-1 text-[11px] text-stone-500">
-            {product.description}
-          </p>
-        )}
 
         {/* Order on WhatsApp */}
         {cartQty > 0 && (

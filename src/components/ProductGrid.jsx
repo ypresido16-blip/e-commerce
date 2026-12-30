@@ -292,7 +292,7 @@ Total: ₦${totalPrice.toLocaleString()}`;
               </h2>
             </div>
 
-            <section className={shopLayout ? "contents" : "flex gap-3 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4 md:gap-x-0.5 md:gap-y-8 md:overflow-visible"}>
+            <section className={shopLayout ? "contents" : "flex gap-3 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4 md:gap-x-4 md:gap-y-6 md:overflow-visible"}>
               {items.map((product) => (
                 <ProductCard
                   key={product._id}
