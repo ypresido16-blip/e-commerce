@@ -38,13 +38,13 @@ const Contact = () => {
       id="contact-us"
       ref={contactRef}
       style={{ backgroundImage: `url(${goldbg})` }}
-      className="relative overflow-hidden bg-cover bg-center px-5 py-20 text-white md:px-12 md:py-28 lg:px-20"
+      className="relative overflow-hidden bg-cover bg-center px-4 py-12 text-white sm:px-6 md:px-10 md:py-16"
     >
       {/* Layered luxury dark scrim for crisp readability */}
       <div className="pointer-events-none absolute inset-0 bg-black/65" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/30" />
 
-      <div className="relative z-10 mx-auto max-w-5xl">
+      <div className="relative z-10 flex flex-col items-start">
         <div className="contact-animate flex items-center gap-3">
           <span className="h-px w-8 bg-gold" />
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-gold">
@@ -53,28 +53,28 @@ const Contact = () => {
         </div>
 
         <h2
-          className="contact-animate mt-3 text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl md:text-6xl"
+          className="contact-animate mt-2.5 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl md:text-5xl"
           style={{ fontFamily: "Cormorant Garamond, serif" }}
         >
           Let&apos;s Create Something{" "}
           <span className="italic font-medium text-gold">Timeless.</span>
         </h2>
 
-        <p className="contact-animate mt-4 max-w-xl text-sm leading-7 text-stone-200/90 md:text-base">
+        <p className="contact-animate mt-3 max-w-xl text-sm leading-6 text-stone-200/90 md:text-base md:leading-7">
           Have a question about an order, sizing, a custom piece, or delivery?
           Reach out directly on WhatsApp — our concierge team is happy to help.
         </p>
 
-        <div className="contact-animate mt-7 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+        <div className="contact-animate mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
           <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-gold px-7 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-black shadow-lg transition hover:bg-gold-dark active:scale-[0.98] sm:w-auto"
+            className="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-gold px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-black shadow-lg transition hover:bg-gold-dark active:scale-[0.98] sm:px-6 sm:py-3 sm:text-xs sm:tracking-[0.16em]"
           >
-            <MessageCircle size={17} />
+            <MessageCircle size={15} className="shrink-0" />
             Chat With Us on WhatsApp
-            <ArrowRight size={15} />
+            <ArrowRight size={14} className="shrink-0" />
           </a>
 
           <p className="inline-flex items-center gap-2 text-xs tracking-wide text-stone-300">
