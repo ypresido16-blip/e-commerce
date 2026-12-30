@@ -38,11 +38,7 @@ const Contact = () => {
       id="contact-us"
       ref={contactRef}
       style={{ backgroundImage: `url(${goldbg})` }}
-<<<<<<< HEAD
-      className="relative overflow-hidden bg-cover bg-center px-5 py-17 text-white md:px-12 md:py-28 lg:px-20"
-=======
       className="relative overflow-hidden bg-cover bg-center px-4 py-12 text-white sm:px-6 md:px-10 md:py-16"
->>>>>>> cf6a193667725923be408e0be05155ff57fab671
     >
       {/* Layered luxury dark scrim for crisp readability */}
       <div className="pointer-events-none absolute inset-0 bg-black/65" />
@@ -73,11 +69,7 @@ const Contact = () => {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-<<<<<<< HEAD
-            className="inline-flex w-full  gap-2.5 rounded-full bg-gold  md:px-7 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-black shadow-lg transition hover:bg-gold-dark active:scale-[0.98] sm:w-auto"
-=======
             className="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-gold px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-black shadow-lg transition hover:bg-gold-dark active:scale-[0.98] sm:px-6 sm:py-3 sm:text-xs sm:tracking-[0.16em]"
->>>>>>> cf6a193667725923be408e0be05155ff57fab671
           >
             <MessageCircle size={15} className="shrink-0" />
             Chat With Us on WhatsApp

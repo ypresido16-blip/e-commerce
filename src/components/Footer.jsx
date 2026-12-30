@@ -114,9 +114,8 @@ const Footer = () => {
           <p className="text-[10px] tracking-[0.2em] text-stone-500 md:text-xs">
             © 2026 HOUSE OF ALTHEA. ALL RIGHTS RESERVED.
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold/80">
-            Made With Intention
-          </p>
+      
+          
         </div>
       </div>
     </footer>
