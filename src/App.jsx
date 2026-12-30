@@ -35,6 +35,7 @@ const Shop = lazy(() => import('./components/Shop'))
 const Login = lazy(() => import('./components/Login'))
 const Register = lazy(() => import('./components/Register'))
 const ProductDetail = lazy(() => import('./components/ProductDetail'))
+const NotFound = lazy(() => import('./components/NotFound'))
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -335,6 +336,7 @@ const App = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
         <Route
           path="/admin"

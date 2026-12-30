@@ -337,26 +337,31 @@ Total: ₦${totalPrice.toLocaleString()}`;
                 key={item._id}
                 to={`/product/${item._id}`}
                 state={{ product: item }}
-                className="group flex w-[42%] shrink-0 snap-start flex-col md:w-auto"
+                className="group flex w-[46%] shrink-0 snap-start flex-col rounded-2xl border border-stone-200/75 bg-[#FFFDF9] p-2 shadow-[0_6px_18px_rgba(28,25,23,0.06)] transition-shadow duration-300 hover:shadow-[0_12px_28px_rgba(28,25,23,0.1)] md:w-auto md:p-2.5"
               >
-                <div className="aspect-[3/4] overflow-hidden rounded-xl bg-[#EFECE6] md:rounded-lg">
+                <div className="aspect-[3/4] overflow-hidden rounded-xl bg-[#F2ECE1]">
                   <img
                     src={productImages[item.image] || item.image}
                     alt={item.name}
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 </div>
-                <p
-                  className="mt-2 truncate text-sm text-stone-900 transition group-hover:text-gold-dark"
-                  style={{ fontFamily: "Cormorant Garamond, serif" }}
-                >
-                  {item.name}
-                </p>
-                <p className="text-xs font-semibold text-stone-600 tabular-nums">
-                  ₦{Number(item.price || 0).toLocaleString()}
-                </p>
+                <div className="px-1 pb-0.5 pt-2.5">
+                  <p className="truncate font-mono text-[9px] uppercase tracking-[0.18em] text-gold-dark">
+                    {item.category || "Atelier"}
+                  </p>
+                  <p
+                    className="mt-0.5 truncate text-base text-stone-900 transition group-hover:text-gold-dark"
+                    style={{ fontFamily: "Cormorant Garamond, serif" }}
+                  >
+                    {item.name}
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-stone-700 tabular-nums">
+                    ₦{Number(item.price || 0).toLocaleString()}
+                  </p>
+                </div>
               </Link>
             ))}
           </div>

@@ -1098,7 +1098,7 @@ Link: ${window.location.href}`;
                 return (
                   <article
                     key={item._id}
-                    className="w-[46%] shrink-0 snap-start md:w-auto"
+                    className="group flex w-[46%] shrink-0 snap-start flex-col rounded-2xl border border-stone-200/75 bg-[#FFFDF9] p-2 shadow-[0_6px_18px_rgba(28,25,23,0.06)] transition-shadow duration-300 hover:shadow-[0_12px_28px_rgba(28,25,23,0.1)] md:w-auto md:p-2.5"
                   >
                     <div
                       role="button"
@@ -1116,13 +1116,14 @@ Link: ${window.location.href}`;
                           });
                         }
                       }}
-                      className="group relative aspect-[3/4] cursor-pointer overflow-hidden rounded-2xl bg-[#F4F1EA]"
+                      className="relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl bg-[#F2ECE1]"
                     >
                       <img
                         src={item.image}
                         alt={item.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                       <button
                         type="button"
@@ -1135,22 +1136,30 @@ Link: ${window.location.href}`;
                             ? "Remove from wishlist"
                             : "Add to wishlist"
                         }
-                        className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/85 backdrop-blur-xs transition hover:bg-white ${
+                        className={`absolute right-2 top-2 z-10 rounded-full bg-white/85 p-2 transition-colors hover:bg-white ${
                           wishlisted ? "text-red-500" : "text-stone-500"
                         }`}
                       >
                         <Heart
-                          size={14}
+                          size={15}
                           fill={wishlisted ? "currentColor" : "none"}
                         />
                       </button>
                     </div>
-                    <p className="mt-2 truncate text-xs font-medium text-stone-800">
-                      {item.name}
-                    </p>
-                    <p className="text-xs font-semibold text-stone-500 tabular-nums">
-                      ₦{Number(item.price).toLocaleString()}
-                    </p>
+                    <div className="px-1 pb-0.5 pt-2.5">
+                      <p className="truncate font-mono text-[9px] uppercase tracking-[0.18em] text-gold-dark">
+                        {item.category || "Atelier"}
+                      </p>
+                      <p
+                        className="mt-0.5 truncate text-base text-stone-900 transition group-hover:text-gold-dark"
+                        style={{ fontFamily: "Cormorant Garamond, serif" }}
+                      >
+                        {item.name}
+                      </p>
+                      <p className="mt-0.5 text-xs font-semibold text-stone-700 tabular-nums">
+                        ₦{Number(item.price).toLocaleString()}
+                      </p>
+                    </div>
                   </article>
                 );
               })}

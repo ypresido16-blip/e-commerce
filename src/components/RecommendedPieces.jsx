@@ -70,12 +70,12 @@ const RecommendedPieces = ({
             return (
               <div
                 key={product._id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white/90 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-gold/60 hover:shadow-md"
+                className="group flex flex-col rounded-2xl border border-stone-200/75 bg-[#FFFDF9] p-2 shadow-[0_6px_18px_rgba(28,25,23,0.06)] transition-shadow duration-300 hover:shadow-[0_12px_28px_rgba(28,25,23,0.1)] md:p-2.5"
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-stone-200">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#F2ECE1]">
                   <button
                     type="button"
-                    onClick={() => navigate(`/product/${product._id}`)}
+                    onClick={() => navigate(`/product/${product._id}`, { state: { product } })}
                     className="block h-full w-full"
                   >
                     <img
@@ -83,7 +83,7 @@ const RecommendedPieces = ({
                       alt={product.name}
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </button>
 
@@ -92,45 +92,43 @@ const RecommendedPieces = ({
                       type="button"
                       onClick={() => toggleWishlist(product)}
                       aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
-                      className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-sm transition ${
-                        isSaved
-                          ? "bg-gold text-white"
-                          : "bg-black/45 text-white hover:bg-black/70"
+                      className={`absolute right-2 top-2 z-10 rounded-full bg-white/85 p-2 transition-colors hover:bg-white ${
+                        isSaved ? "text-red-500" : "text-stone-500"
                       }`}
                     >
-                      <Heart size={14} className={isSaved ? "fill-white" : ""} />
+                      <Heart size={15} fill={isSaved ? "currentColor" : "none"} />
                     </button>
                   )}
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between p-3">
-                  <div>
-                    <p className="truncate text-[10px] uppercase tracking-[0.18em] text-gold-dark">
-                      {product.category || "Atelier"}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/product/${product._id}`)}
-                      className="mt-0.5 block w-full truncate text-left text-base text-stone-900 transition hover:text-gold-dark"
-                      style={{ fontFamily: "Cormorant Garamond, serif" }}
-                    >
-                      {product.name}
-                    </button>
-                    <p className="mt-0.5 text-xs font-semibold text-stone-800">
-                      ₦{Number(product.price).toLocaleString()}
-                    </p>
-                  </div>
 
                   {addToCart && (
                     <button
                       type="button"
                       onClick={() => addToCart(product)}
-                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-black py-2 text-[10px] font-medium uppercase tracking-[0.16em] text-[#F8EEDF] transition hover:bg-gold hover:text-white active:scale-[0.98]"
+                      className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1 rounded-full bg-white/90 py-2 text-[11px] font-medium text-stone-900 shadow-md transition hover:bg-gold hover:text-white active:scale-[0.98]"
                     >
                       <ShoppingBag size={12} />
                       Add to Bag
                     </button>
                   )}
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between px-1 pb-0.5 pt-2.5">
+                  <div>
+                    <p className="truncate font-mono text-[9px] uppercase tracking-[0.18em] text-gold-dark">
+                      {product.category || "Atelier"}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/product/${product._id}`, { state: { product } })}
+                      className="mt-0.5 block w-full truncate text-left text-base text-stone-900 transition hover:text-gold-dark"
+                      style={{ fontFamily: "Cormorant Garamond, serif" }}
+                    >
+                      {product.name}
+                    </button>
+                    <p className="mt-0.5 text-xs font-semibold text-stone-700 tabular-nums">
+                      ₦{Number(product.price).toLocaleString()}
+                    </p>
+                  </div>
                 </div>
               </div>
             )

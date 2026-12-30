@@ -224,7 +224,7 @@ const About = () => {
 
               <div className="mt-5 flex items-center justify-center">
                 <a
-                  href="#contact us"
+                  href="#contact-us"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gold py-3 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-white transition hover:bg-gold-dark active:scale-[0.99]"
                 >
                   Ask About Custom Pieces
