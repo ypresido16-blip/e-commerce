@@ -15,9 +15,11 @@ import {
   MessageCircle,
   Minus,
   Plus,
+  RotateCcw,
   Ruler,
   Share2,
   ShoppingBag,
+  ShoppingCart,
   Star,
   Truck,
   X,
@@ -79,6 +81,9 @@ const ProductDetail = () => {
   const [fetchFailed, setFetchFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [selectedSize, setSelectedSize] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
+  const [expandDesc, setExpandDesc] = useState(false);
+  const [pendingQty, setPendingQty] = useState(1);
 
   // Gallery state (scoped per product id so switching products resets cleanly)
   const [gallerySelection, setGallerySelection] = useState({ id, idx: 0 });
@@ -363,42 +368,93 @@ Link: ${window.location.href}`;
 
   const unitPrice = Number(product.price) || 0;
   const displayPrice = cartQty > 0 ? unitPrice * cartQty : unitPrice;
+  const hasStockField = typeof product.stock === "number";
+  const isOutOfStock = hasStockField && product.stock <= 0;
+  const isLowStock = hasStockField && product.stock > 0 && product.stock <= 3;
+  const productColors = Array.isArray(product.colors)
+    ? product.colors.filter(Boolean).slice(0, 6)
+    : [];
+  const activeColor =
+    selectedColor && productColors.includes(selectedColor)
+      ? selectedColor
+      : productColors[0] || "";
+  const effectiveQty = cartQty > 0 ? cartQty : pendingQty;
+  const buttonTotal = unitPrice * effectiveQty;
+
+  const handleStickyAddToBag = () => {
+    if (isOutOfStock) return;
+    if (cartQty === 0) {
+      for (let i = 0; i < pendingQty; i += 1) {
+        addToCart?.({ ...product, selectedSize: activeSize });
+      }
+      setPendingQty(1);
+    } else {
+      navigate("/cart");
+    }
+  };
 
   return (
-    <main className="min-h-screen bg-[#FFFDF9] pb-28 text-stone-900 md:bg-[#F4F1EA] md:px-6 md:py-10 md:pb-16">
+    <main className="min-h-screen bg-[#FFFDF9] pb-32 text-stone-900 md:bg-[#F4F1EA] md:px-6 md:py-10 md:pb-16">
       <div className="mx-auto max-w-4xl bg-[#FFFDF9] md:overflow-hidden md:rounded-[32px] md:border md:border-stone-200/70 md:shadow-[0_20px_60px_rgba(28,25,23,0.08)]">
-        {/* Top Floating Controls (mobile) & Desktop Bar */}
         <div className="relative md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
-          {/* Image Gallery Column */}
-          <div className="relative px-4 pt-4 md:p-6">
-            {/* Circular Back & Share Buttons */}
-            <div className="mb-3 flex items-center justify-between md:mb-4">
+          {/* Image Gallery Column (edge-to-edge on mobile with floating buttons) */}
+          <div className="relative md:p-6">
+            {/* Floating Circular Top Buttons */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between p-4 md:p-9">
               <button
                 type="button"
                 onClick={() => navigate(-1)}
                 aria-label="Go back"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-stone-800 shadow-[0_2px_10px_rgba(0,0,0,0.07)] ring-1 ring-black/5 transition hover:bg-stone-50 active:scale-95"
+                className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-stone-800 shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xs transition hover:bg-white active:scale-95"
               >
                 <ChevronLeft size={20} strokeWidth={1.8} />
               </button>
 
-              <button
-                type="button"
-                onClick={handleShare}
-                aria-label="Share product"
-                className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-white px-3 text-stone-800 shadow-[0_2px_10px_rgba(0,0,0,0.07)] ring-1 ring-black/5 transition hover:bg-stone-50 active:scale-95"
-              >
-                {copied ? (
-                  <>
-                    <Check size={16} className="text-emerald-600" />
-                    <span className="text-xs font-medium text-emerald-700">
-                      Copied
+              <div className="pointer-events-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist?.(product)}
+                  aria-label={
+                    isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+                  }
+                  className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xs transition hover:bg-white active:scale-95 ${
+                    isWishlisted ? "text-gold-dark" : "text-stone-700"
+                  }`}
+                >
+                  <Heart
+                    size={19}
+                    fill={isWishlisted ? "currentColor" : "none"}
+                    strokeWidth={1.8}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate("/cart")}
+                  aria-label="Open bag"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-stone-800 shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xs transition hover:bg-white active:scale-95"
+                >
+                  <ShoppingCart size={18} strokeWidth={1.8} />
+                  {cartQty > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold text-black">
+                      {cartQty}
                     </span>
-                  </>
-                ) : (
-                  <Share2 size={17} strokeWidth={1.8} />
-                )}
-              </button>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  aria-label="Share product"
+                  className="hidden h-10 items-center justify-center gap-1.5 rounded-full bg-white/95 px-3 text-stone-800 shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-xs transition hover:bg-white active:scale-95 md:flex"
+                >
+                  {copied ? (
+                    <Check size={16} className="text-emerald-600" />
+                  ) : (
+                    <Share2 size={16} strokeWidth={1.8} />
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Swipeable Main Product Image */}
@@ -417,12 +473,14 @@ Link: ${window.location.href}`;
                   );
                 }
               }}
-              className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#F4F1EA]"
+              className="relative aspect-[4/5] w-full overflow-hidden bg-[#F2ECE1] md:rounded-2xl"
             >
               <img
                 src={gallery[safeImageIdx]}
                 alt={`${product.name} view ${safeImageIdx + 1}`}
-                className="h-full w-full object-cover object-center transition duration-300"
+                className={`h-full w-full object-cover object-center transition duration-300 ${
+                  isOutOfStock ? "opacity-70 grayscale-[20%]" : ""
+                }`}
               />
 
               {gallery.length > 1 && (
@@ -435,7 +493,7 @@ Link: ${window.location.href}`;
                       )
                     }
                     aria-label="Previous photo"
-                    className="absolute left-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white"
+                    className="absolute left-2.5 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white md:flex"
                   >
                     <ChevronLeft size={16} />
                   </button>
@@ -445,20 +503,34 @@ Link: ${window.location.href}`;
                       setActiveImageIdx((prev) => (prev + 1) % gallery.length)
                     }
                     aria-label="Next photo"
-                    className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white"
+                    className="absolute right-2.5 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-stone-800 shadow-sm backdrop-blur-xs transition hover:bg-white md:flex"
                   >
                     <ChevronRight size={16} />
                   </button>
-                  <span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs tabular-nums">
-                    {safeImageIdx + 1} / {gallery.length}
-                  </span>
+
+                  {/* Elongated active dot indicators */}
+                  <div className="absolute inset-x-0 bottom-10 z-10 flex items-center justify-center gap-1.5 md:bottom-4">
+                    {gallery.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActiveImageIdx(idx)}
+                        aria-label={`View photo ${idx + 1}`}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          idx === safeImageIdx
+                            ? "w-6 bg-gold shadow-xs"
+                            : "w-1.5 bg-white/75"
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </>
               )}
             </div>
 
-            {/* Thumbnail Strip */}
+            {/* Thumbnail Strip (desktop) */}
             {gallery.length > 1 && (
-              <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="mt-3 hidden gap-2.5 overflow-x-auto pb-1 md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {gallery.map((imgUrl, idx) => (
                   <button
                     key={`${imgUrl}-${idx}`}
@@ -482,110 +554,105 @@ Link: ${window.location.href}`;
             )}
           </div>
 
-          {/* Details Column */}
-          <div className="px-5 pt-5 md:flex md:h-full md:flex-col md:justify-center md:px-8 md:py-10">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-stone-900">
-                  House of Althea
-                  {product.category && (
-                    <span className="ml-2 font-normal text-stone-400">
-                      · {product.category}
-                    </span>
-                  )}
-                </p>
-                <h1
-                  className="mt-1 text-2xl font-medium leading-snug text-stone-800 md:text-4xl"
-                  style={serif}
-                >
-                  {product.name}
-                </h1>
-              </div>
+          {/* Overlapping Rounded Bottom Sheet Details Column */}
+          <div className="relative z-10 -mt-7 rounded-t-[28px] bg-[#FFFDF9] px-5 pt-6 md:mt-0 md:flex md:h-full md:flex-col md:justify-center md:rounded-none md:px-8 md:py-10">
+            {/* Row 1: Category micro-label & Star Rating */}
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+                {[product.category || "Collection", product.fabric]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
 
-              <button
-                type="button"
-                onClick={() => toggleWishlist?.(product)}
-                aria-label={
-                  isWishlisted ? "Remove from wishlist" : "Add to wishlist"
-                }
-                className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-stone-100 active:scale-95 ${
-                  isWishlisted ? "text-red-500" : "text-stone-400"
-                }`}
-              >
-                <Heart
-                  size={21}
-                  fill={isWishlisted ? "currentColor" : "none"}
-                  strokeWidth={1.8}
-                />
-              </button>
-            </div>
-
-            {/* Rating Summary */}
-            <div className="mt-2 flex flex-wrap items-center gap-3">
               <a
                 href="#reviews"
-                className="inline-flex items-center gap-1.5 text-xs text-stone-600 transition hover:text-stone-900"
+                className="inline-flex shrink-0 items-center gap-1 text-xs text-stone-600 transition hover:text-stone-900"
               >
-                <span className="flex items-center gap-0.5 text-gold">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      size={13}
-                      fill={
-                        star <= Math.round(averageRating)
-                          ? "currentColor"
-                          : "none"
-                      }
-                    />
-                  ))}
-                </span>
-                <span className="font-semibold text-stone-800 tabular-nums">
+                <Star size={13} className="text-gold" fill="currentColor" />
+                <span className="font-semibold text-stone-900 tabular-nums">
                   {totalReviews > 0 ? averageRating.toFixed(1) : "New"}
                 </span>
                 <span className="text-stone-400">
                   ({totalReviews} {totalReviews === 1 ? "review" : "reviews"})
                 </span>
               </a>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setSizeTab(product?.category === "Shoes" ? "shoes" : "clothes");
-                  setSizeGuideOpen(true);
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-700 transition hover:border-gold hover:text-stone-950"
+            {/* Row 2: Product Name & Accent Price */}
+            <div className="mt-1.5 flex items-start justify-between gap-3">
+              <h1
+                className="min-w-0 text-2xl font-semibold leading-tight text-stone-900 md:text-3xl"
+                style={serif}
               >
-                <Ruler size={12} className="text-gold-dark" />
-                Size Guide
-              </button>
-            </div>
+                {product.name}
+              </h1>
 
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <p className="text-lg font-semibold text-stone-900 tabular-nums md:text-xl">
-                ₦{displayPrice.toLocaleString()}
-              </p>
-              {cartQty > 1 && (
-                <p className="text-xs text-stone-400 tabular-nums">
-                  (₦{unitPrice.toLocaleString()} each)
+              <div className="shrink-0 text-right">
+                <p className="text-xl font-bold tabular-nums text-gold-dark md:text-2xl">
+                  ₦{displayPrice.toLocaleString()}
                 </p>
-              )}
+                {isOutOfStock ? (
+                  <span className="mt-0.5 inline-block rounded-full bg-stone-900 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#F8EEDF]">
+                    Out of Stock
+                  </span>
+                ) : isLowStock ? (
+                  <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[9px] font-semibold text-amber-800">
+                    {product.stock} left
+                  </span>
+                ) : null}
+              </div>
             </div>
 
-            {product.description && (
-              <p className="mt-4 text-sm leading-6 text-stone-600">
-                {product.description}
-              </p>
+            {/* Color Selector (only when real colors exist) */}
+            {productColors.length > 0 && (
+              <div className="mt-5 flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-700">
+                  Color :{" "}
+                  <strong className="font-semibold text-stone-900">
+                    {activeColor}
+                  </strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  {productColors.map((color) => {
+                    const active = color === activeColor;
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => setSelectedColor(color)}
+                        aria-label={`Select color ${color}`}
+                        className={`h-7 w-7 rounded-full border transition ${
+                          active
+                            ? "border-gold ring-2 ring-gold ring-offset-2"
+                            : "border-stone-300"
+                        }`}
+                        style={{ backgroundColor: color }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
-            {/* Size Selector */}
+            {/* Size Selector + Size Guide */}
             <div className="mt-5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">
-                  Size
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-700">
+                  Size : <strong className="text-stone-900">{activeSize}</strong>
                 </span>
-                <span className="text-xs font-medium text-stone-900">
-                  {activeSize}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSizeTab(
+                      product?.category === "Shoes" ? "shoes" : "clothes"
+                    );
+                    setSizeGuideOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 underline underline-offset-4 transition hover:text-stone-900"
+                >
+                  <Ruler size={12} className="text-gold-dark" />
+                  Size Guide
+                </button>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {availableSizes.map((size) => {
@@ -595,10 +662,10 @@ Link: ${window.location.href}`;
                       key={size}
                       type="button"
                       onClick={() => setSelectedSize(size)}
-                      className={`min-w-[44px] cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+                      className={`min-w-[52px] cursor-pointer rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition active:scale-95 ${
                         isActive
                           ? "border-stone-900 bg-stone-900 text-[#F8EEDF] shadow-xs"
-                          : "border-stone-200 bg-white text-stone-700 hover:border-gold hover:text-stone-950"
+                          : "border-stone-200 bg-[#F7F4EE] text-stone-700 hover:border-gold hover:text-stone-950"
                       }`}
                     >
                       {size}
@@ -608,58 +675,110 @@ Link: ${window.location.href}`;
               </div>
             </div>
 
-            {/* Side-by-side Pill CTAs */}
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              {cartQty === 0 ? (
-                <button
-                  type="button"
-                  onClick={() => addToCart?.({ ...product, selectedSize: activeSize })}
-                  className="flex h-12 items-center justify-center gap-1.5 rounded-full bg-stone-100 px-4 text-sm font-medium text-stone-900 transition hover:bg-stone-200 active:scale-[0.98]"
+            {/* Description with Read more / Show less */}
+            {product.description && (
+              <div className="mt-5">
+                <p
+                  className={`text-sm leading-6 text-stone-600 ${
+                    expandDesc ? "" : "line-clamp-3"
+                  }`}
                 >
-                  <ShoppingBag size={15} />
-                  Add to Bag
-                </button>
-              ) : (
-                <div className="flex h-12 items-center justify-between rounded-full bg-stone-100 px-3 text-stone-900">
+                  {product.description}
+                </p>
+                {product.description.length > 120 && (
                   <button
                     type="button"
-                    onClick={() => decreaseQty?.({ ...product, selectedSize: activeSize })}
-                    aria-label="Decrease quantity"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-xs transition hover:text-gold active:scale-90"
+                    onClick={() => setExpandDesc((prev) => !prev)}
+                    className="mt-1 text-xs font-semibold text-gold-dark hover:underline"
                   >
-                    <Minus size={15} />
+                    {expandDesc ? "Show less" : "Read more"}
                   </button>
-                  <span className="text-sm font-semibold tabular-nums">
-                    {cartQty}
+                )}
+              </div>
+            )}
+
+            {/* 3-Column Trust / Perks Strip */}
+            <div className="mt-5 grid grid-cols-3 gap-2.5">
+              {[
+                { Icon: Truck, label: "Fast delivery" },
+                { Icon: RotateCcw, label: "Easy sizing" },
+                { Icon: BadgeCheck, label: "100% handmade" },
+              ].map(({ Icon, label }) => (
+                <div
+                  key={label}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-stone-200/70 bg-[#F7F4EE] px-2 py-3 text-center"
+                >
+                  <Icon size={17} className="text-gold-dark" strokeWidth={1.9} />
+                  <span className="text-[11px] font-medium text-stone-700">
+                    {label}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Action Row */}
+            <div className="mt-6 hidden items-center gap-3 md:flex">
+              {!isOutOfStock && (
+                <div className="flex h-12 shrink-0 items-center gap-3 rounded-full border border-stone-200 bg-white px-3 text-stone-900">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      cartQty > 0
+                        ? decreaseQty?.({ ...product, selectedSize: activeSize })
+                        : setPendingQty((q) => Math.max(1, q - 1))
+                    }
+                    aria-label="Decrease quantity"
+                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-stone-100"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className="min-w-[16px] text-center text-sm font-semibold tabular-nums">
+                    {effectiveQty}
                   </span>
                   <button
                     type="button"
-                    onClick={() => increaseQty?.({ ...product, selectedSize: activeSize })}
+                    disabled={hasStockField && effectiveQty >= product.stock}
+                    onClick={() =>
+                      cartQty > 0
+                        ? increaseQty?.({ ...product, selectedSize: activeSize })
+                        : setPendingQty((q) => q + 1)
+                    }
                     aria-label="Increase quantity"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-xs transition hover:text-gold active:scale-90"
+                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-stone-100 disabled:opacity-35"
                   >
-                    <Plus size={15} />
+                    <Plus size={14} />
                   </button>
                 </div>
               )}
 
               <button
                 type="button"
-                onClick={handleWhatsAppOrder}
-                className="flex h-12 items-center justify-center gap-1.5 rounded-full bg-stone-950 px-4 text-sm font-medium text-white transition hover:bg-gold hover:text-black active:scale-[0.98]"
+                disabled={isOutOfStock}
+                onClick={handleStickyAddToBag}
+                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition active:scale-[0.98] ${
+                  isOutOfStock
+                    ? "cursor-not-allowed bg-stone-200 text-stone-500"
+                    : "bg-gold text-black hover:bg-gold-dark"
+                }`}
               >
-                <MessageCircle size={15} />
-                Order Now
+                <ShoppingBag size={16} />
+                {isOutOfStock
+                  ? "Out of Stock"
+                  : cartQty > 0
+                    ? `View Bag · ₦${buttonTotal.toLocaleString()}`
+                    : `Add to Bag · ₦${buttonTotal.toLocaleString()}`}
               </button>
             </div>
 
-            {cartQty > 0 && (
+            {/* Direct WhatsApp Concierge Option */}
+            {!isOutOfStock && (
               <button
                 type="button"
-                onClick={() => navigate("/cart")}
-                className="mt-3 w-full rounded-full border border-stone-200 py-2.5 text-xs font-medium tracking-[0.14em] text-stone-700 transition hover:border-gold hover:text-stone-900"
+                onClick={handleWhatsAppOrder}
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-stone-200 bg-white text-xs font-semibold tracking-wide text-stone-800 transition hover:border-gold hover:text-stone-950"
               >
-                GO TO BAG ({cartQty})
+                <MessageCircle size={15} className="text-gold-dark" />
+                Order Directly on WhatsApp
               </button>
             )}
 
@@ -691,6 +810,62 @@ Link: ${window.location.href}`;
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Sticky Bottom Purchase Bar (Mobile) */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/80 bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur-md md:hidden">
+          <div className="mx-auto flex max-w-lg items-center gap-3">
+            {!isOutOfStock && (
+              <div className="flex h-12 shrink-0 items-center gap-2.5 rounded-full border border-stone-200 bg-white px-2.5 text-stone-900 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() =>
+                    cartQty > 0
+                      ? decreaseQty?.({ ...product, selectedSize: activeSize })
+                      : setPendingQty((q) => Math.max(1, q - 1))
+                  }
+                  aria-label="Decrease quantity"
+                  className="flex h-7 w-7 items-center justify-center rounded-full active:bg-stone-100"
+                >
+                  <Minus size={14} />
+                </button>
+                <span className="min-w-[16px] text-center text-sm font-semibold tabular-nums">
+                  {effectiveQty}
+                </span>
+                <button
+                  type="button"
+                  disabled={hasStockField && effectiveQty >= product.stock}
+                  onClick={() =>
+                    cartQty > 0
+                      ? increaseQty?.({ ...product, selectedSize: activeSize })
+                      : setPendingQty((q) => q + 1)
+                  }
+                  aria-label="Increase quantity"
+                  className="flex h-7 w-7 items-center justify-center rounded-full active:bg-stone-100 disabled:opacity-35"
+                >
+                  <Plus size={14} />
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={handleStickyAddToBag}
+              className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm transition active:scale-[0.98] ${
+                isOutOfStock
+                  ? "cursor-not-allowed bg-stone-200 text-stone-500"
+                  : "bg-gold text-black hover:bg-gold-dark"
+              }`}
+            >
+              <ShoppingCart size={16} />
+              {isOutOfStock
+                ? "Out of Stock"
+                : cartQty > 0
+                  ? `View Bag · ₦${buttonTotal.toLocaleString()}`
+                  : `Add to Bag · ₦${buttonTotal.toLocaleString()}`}
+            </button>
           </div>
         </div>
 
