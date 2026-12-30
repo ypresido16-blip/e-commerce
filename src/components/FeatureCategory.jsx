@@ -121,17 +121,17 @@ const FeatureCategory = () => {
   return (
     <div
       ref={sectionRef}
-      className="overflow-hidden bg-[#F8EEDF] pt-4 pb-1 md:py-0"
+      className="overflow-hidden bg-[#F8EEDF] pt-3 pb-2 md:py-0"
     >
       <h2
-        className="font-bold text-2xl md:text-3xl text-center my-2 md:my-4"
+        className="hidden text-center text-2xl font-bold md:my-4 md:block md:text-3xl"
         style={{ fontFamily: "Cormorant Garamond, serif" }}
       >
         FEATURED CATEGORY
       </h2>
 
       <div
-        className="mx-auto grid w-full max-w-xs grid-cols-2 justify-items-center gap-x-6 gap-y-4 px-4 py-2 md:mx-0 md:flex md:max-w-none md:justify-center md:gap-10 md:overflow-x-auto md:px-4 md:py-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="mx-auto grid w-full max-w-lg grid-cols-4 justify-items-center gap-2.5 px-4 py-2 md:mx-0 md:flex md:max-w-none md:justify-center md:gap-10 md:overflow-x-auto md:px-4 md:py-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ perspective: "1000px" }}
       >
         {MODELS.map((item, index) => (
@@ -140,10 +140,10 @@ const FeatureCategory = () => {
             type="button"
             onClick={() => navigate(`/shop?category=${encodeURIComponent(item.name)}`)}
             aria-label={`Browse ${item.name}`}
-            className="category-card group flex shrink-0 cursor-pointer flex-col items-center gap-2 focus:outline-none"
+            className="category-card group flex w-full shrink-0 cursor-pointer flex-col items-center gap-1.5 focus:outline-none md:w-auto md:gap-2"
           >
             <div
-              className={`${item.tile} ${item.border} relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl border bg-white/70 transition-[border-color,box-shadow,background-color] duration-300 group-hover:border-gold group-hover:bg-white group-hover:shadow-[0_10px_28px_rgba(184,134,11,0.32)] group-focus-visible:ring-2 group-focus-visible:ring-gold`}
+              className={`${item.tile} ${item.border} relative flex aspect-square w-full max-w-[76px] items-center justify-center overflow-hidden rounded-2xl border bg-[#FFFDF9] shadow-[0_6px_18px_rgba(28,25,23,0.06)] transition-[border-color,box-shadow,background-color,transform] duration-300 group-hover:-translate-y-0.5 group-hover:border-gold group-hover:bg-white group-hover:shadow-[0_10px_28px_rgba(184,134,11,0.28)] group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-gold md:h-28 md:w-28 md:max-w-none md:bg-white/75`}
             >
               <model-viewer
                 ref={(el) => {
@@ -157,7 +157,7 @@ const FeatureCategory = () => {
                 style={{ width: "100%", height: "100%", pointerEvents: "none", background: "transparent" }}
               />
             </div>
-            <span className="text-sm tracking-wide text-stone-800 transition-colors group-hover:text-gold-dark">
+            <span className="text-[11px] font-medium tracking-wide text-stone-800 transition-colors group-hover:text-gold-dark md:text-sm md:font-normal">
               {item.name}
             </span>
           </button>

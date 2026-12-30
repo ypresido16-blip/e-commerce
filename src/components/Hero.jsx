@@ -421,61 +421,74 @@ const Hero = () => {
 
   return (
     <>
-      {/* MOBILE HERO: Swipeable auto-sliding background carousel (no arrow buttons) */}
+      {/* MOBILE HERO: Rounded split showcase card inspired by reference (desktop 360-frame film untouched) */}
       <section
         aria-label="Featured collections"
-        onTouchStart={handleMobileTouchStart}
-        onTouchMove={handleMobileTouchMove}
-        onTouchEnd={handleMobileTouchEnd}
-        onTouchCancel={handleMobileTouchEnd}
-        className="relative h-[46svh] min-h-[300px] max-h-[380px] w-full overflow-hidden bg-black touch-pan-y select-none md:hidden"
+        className="bg-[#F8EEDF] px-4 pt-3 pb-1 md:hidden"
       >
         <div
-          className={`flex h-full w-full ${
-            isDragging ? "transition-none" : "transition-transform duration-500 ease-out"
-          }`}
+          onTouchStart={handleMobileTouchStart}
+          onTouchMove={handleMobileTouchMove}
+          onTouchEnd={handleMobileTouchEnd}
+          onTouchCancel={handleMobileTouchEnd}
+          className="relative overflow-hidden rounded-3xl border border-stone-200/80 shadow-[0_12px_30px_rgba(28,25,23,0.08)] touch-pan-y select-none"
           style={{
-            transform: `translateX(calc(-${mobileSlide * 100}% + ${dragOffset}px))`,
+            background:
+              "linear-gradient(135deg, #FFFDF9 0%, #F6EDE0 55%, #EBDCBF 100%)",
           }}
         >
-          {MOBILE_SLIDES.map((slide) => (
-            <div key={slide.id} className="relative h-full w-full shrink-0">
-              <img
-                src={slide.image}
-                alt={slide.title.join(" ")}
-                draggable={false}
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/50 via-black/15 to-transparent" />
-
-              <div className="absolute inset-0 flex items-end">
-                <div className="max-w-sm px-5 pb-10">
-                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c35a] drop-shadow-sm">
+          <div
+            className={`flex w-full ${
+              isDragging ? "transition-none" : "transition-transform duration-500 ease-out"
+            }`}
+            style={{
+              transform: `translateX(calc(-${mobileSlide * 100}% + ${dragOffset}px))`,
+            }}
+          >
+            {MOBILE_SLIDES.map((slide) => (
+              <div
+                key={slide.id}
+                className="flex min-h-[178px] w-full shrink-0 items-center gap-3 p-4 sm:min-h-[200px] sm:p-5"
+              >
+                {/* Left: Eyebrow, headline & compact pill CTA */}
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.2em] text-gold-dark">
                     {slide.eyebrow}
                   </p>
                   <h1
-                    className="text-3xl font-semibold leading-[1.06] text-white drop-shadow sm:text-4xl"
+                    className="mt-1.5 text-[25px] font-semibold leading-[1.05] text-stone-900 sm:text-3xl"
                     style={{ fontFamily: "Cormorant Garamond, serif" }}
                   >
-                    {slide.title[0]} <br /> {slide.title[1]}
+                    {slide.title[0]}
+                    <br />
+                    {slide.title[1]}
                   </h1>
                   <button
                     type="button"
                     onClick={() => navigate("/shop")}
-                    className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-stone-900 shadow-lg transition hover:bg-gold hover:text-black active:scale-95"
+                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-4 py-2 text-[11px] font-semibold tracking-wide text-[#F8EEDF] shadow-sm transition hover:bg-gold hover:text-black active:scale-95"
                   >
                     {slide.cta}
-                    <ArrowRight size={14} />
+                    <ArrowRight size={13} />
                   </button>
                 </div>
+
+                {/* Right: Framed product/editorial visual */}
+                <div className="relative h-[146px] w-[42%] max-w-[155px] shrink-0 overflow-hidden rounded-2xl border-2 border-white/85 bg-[#EFECE6] shadow-[0_10px_24px_rgba(28,25,23,0.14)] sm:h-[164px]">
+                  <img
+                    src={slide.image}
+                    alt={slide.title.join(" ")}
+                    draggable={false}
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
-        {/* Slide Indicators */}
-        <div className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center gap-2">
+        {/* Slide indicators underneath card */}
+        <div className="mt-3 flex items-center justify-center gap-1.5">
           {MOBILE_SLIDES.map((slide, idx) => (
             <button
               key={slide.id}
@@ -484,7 +497,7 @@ const Hero = () => {
               aria-label={`Go to slide ${idx + 1}`}
               aria-current={idx === mobileSlide ? "true" : undefined}
               className={`h-1.5 rounded-full transition-all duration-300 ${
-                idx === mobileSlide ? "w-6 bg-gold" : "w-1.5 bg-white/50"
+                idx === mobileSlide ? "w-6 bg-gold" : "w-1.5 bg-stone-300"
               }`}
             />
           ))}
