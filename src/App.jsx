@@ -1,7 +1,6 @@
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Outlet, useLocation, useOutletContext } from 'react-router-dom'
-import { MessageCircle } from 'lucide-react'
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -14,6 +13,7 @@ import Contact from './components/Contact'
 import BottomNav from './components/BottomNav'
 import ClothLoader from './components/ClothLoader'
 import CartDrawer from './components/CartDrawer'
+import DraggableWhatsApp from './components/DraggableWhatsApp'
 import {
   clearUserSession,
   getStoredUser,
@@ -237,20 +237,8 @@ const Layout = () => {
         </div>
       )}
 
-      {/* Floating WhatsApp Support Button */}
-      <a
-        href={WHATSAPP_SUPPORT_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat with House of Althea on WhatsApp"
-        title="Chat on WhatsApp"
-        className="fixed bottom-20 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-emerald-600 text-white shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition hover:scale-105 hover:bg-emerald-500 active:scale-95 md:bottom-6 md:right-6 md:h-auto md:w-auto md:gap-2 md:px-4 md:py-2.5"
-      >
-        <MessageCircle size={20} strokeWidth={2} />
-        <span className="hidden text-xs font-semibold tracking-wide md:inline">
-          Chat with us
-        </span>
-      </a>
+      {/* Floating Draggable WhatsApp Support Button */}
+      <DraggableWhatsApp href={WHATSAPP_SUPPORT_URL} />
 
       <CartDrawer
         isOpen={isCartOpen}
