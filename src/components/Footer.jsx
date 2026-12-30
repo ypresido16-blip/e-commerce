@@ -18,7 +18,7 @@ const WHATSAPP_URL = "https://wa.me/2348066131958"
 const Footer = () => {
   return (
     <footer className="border-t border-white/10 bg-black text-white">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-6 py-16 sm:grid-cols-2 md:grid-cols-4 md:px-12 lg:px-16">
+      <div className="grid grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 md:grid-cols-4 md:gap-10 md:px-10 md:py-12">
         {/* Brand */}
         <div className="flex flex-col gap-3 sm:col-span-2 md:col-span-1">
           <h2
@@ -109,9 +109,9 @@ const Footer = () => {
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-white/10 px-6 pb-24 pt-6 md:px-12 md:py-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 md:flex-row">
-          <p className="text-center text-[10px] tracking-[0.2em] text-stone-500 md:text-xs">
+      <div className="border-t border-white/10 px-4 pb-20 pt-5 sm:px-6 md:px-10 md:py-5">
+        <div className="flex flex-col items-start justify-between gap-2 md:flex-row md:items-center">
+          <p className="text-[10px] tracking-[0.2em] text-stone-500 md:text-xs">
             © 2026 HOUSE OF ALTHEA. ALL RIGHTS RESERVED.
           </p>
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold/80">
