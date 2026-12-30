@@ -7,7 +7,7 @@ import {
   ChevronRight,
   ShoppingBag,
 } from "lucide-react"
-import goldBg from "../assets/gold-bg.jpg"
+import newbgg from "../assets/new-bgg.jpg"
 import secondBg from "../assets/second-bg.jpg"
 import thirdSlideBg from "../assets/third-slide-bg.jpg"
 import tailorBg from "../assets/tailor.jpg"
@@ -18,8 +18,8 @@ const MOBILE_SLIDE_INTERVAL = 4500
 
 const MOBILE_SLIDES = [
   {
-    id: "gold",
-    image: goldBg,
+    id: "new bgg",
+    image: newbgg,
     eyebrow: "House of Althea",
     title: ["Golden Silk,", "Pure Motion"],
     cta: "Explore Collection",
@@ -97,7 +97,6 @@ const getDrawableSize = (bmp) => {
   return { w: bmp.width, h: bmp.height }
 }
 
-/** Draw an ImageBitmap or HTMLImageElement onto canvas with object-fit: cover */
 const drawCover = (ctx, bmp, cw, ch, zoom = 1) => {
   const { w: iw, h: ih } = getDrawableSize(bmp)
   if (!iw || !ih) return
@@ -121,7 +120,7 @@ const drawCover = (ctx, bmp, cw, ch, zoom = 1) => {
   ctx.drawImage(bmp, dx, dy, drawW, drawH)
 }
 
-/** Find nearest decoded frame so fast scrolling never shows a blank flash */
+
 const getNearestFrame = (frames, targetIdx) => {
   if (frames[targetIdx]) return frames[targetIdx]
   for (let offset = 1; offset < frames.length; offset++) {
@@ -135,7 +134,6 @@ const getNearestFrame = (frames, targetIdx) => {
   return null
 }
 
-/** Fetch and decode a WebP frame straight to a GPU-ready ImageBitmap (with Image fallback) */
 const fetchDecodedFrame = async (url) => {
   if (typeof createImageBitmap === "function") {
     const res = await fetch(url)
@@ -527,25 +525,7 @@ const Hero = () => {
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/25" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent" />
 
-          {/* Desktop-only chapter arrow controls */}
-          <button
-            type="button"
-            onClick={() => goToChapter(chapterIndex - 1)}
-            aria-label="Previous chapter"
-            className="absolute left-6 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-95"
-          >
-            <ChevronLeft size={22} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => goToChapter(chapterIndex + 1)}
-            aria-label="Next chapter"
-            className="absolute right-6 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-sm transition hover:border-gold hover:bg-gold hover:text-black active:scale-95"
-          >
-            <ChevronRight size={22} />
-          </button>
-
+     
           {/* Foreground chapter copy */}
           <div className="relative z-10 flex h-full w-full items-end">
             <div className="max-w-2xl p-14 pb-20">
