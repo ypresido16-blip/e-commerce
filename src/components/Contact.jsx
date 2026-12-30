@@ -38,7 +38,7 @@ const Contact = () => {
       id="contact-us"
       ref={contactRef}
       style={{ backgroundImage: `url(${goldbg})` }}
-      className="relative overflow-hidden bg-cover bg-center px-5 py-20 text-white md:px-12 md:py-28 lg:px-20"
+      className="relative overflow-hidden bg-cover bg-center px-5 py-17 text-white md:px-12 md:py-28 lg:px-20"
     >
       {/* Layered luxury dark scrim for crisp readability */}
       <div className="pointer-events-none absolute inset-0 bg-black/65" />
@@ -46,7 +46,6 @@ const Contact = () => {
 
       <div className="relative z-10 mx-auto max-w-5xl">
         <div className="contact-animate flex items-center gap-3">
-          <span className="h-px w-8 bg-gold" />
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-gold">
             Get in Touch
           </p>
@@ -62,7 +61,7 @@ const Contact = () => {
 
         <p className="contact-animate mt-4 max-w-xl text-sm leading-7 text-stone-200/90 md:text-base">
           Have a question about an order, sizing, a custom piece, or delivery?
-          Reach out directly on WhatsApp — our concierge team is happy to help.
+          Reach out directly on WhatsApp  our concierge team is happy to help.
         </p>
 
         <div className="contact-animate mt-7 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
@@ -70,7 +69,7 @@ const Contact = () => {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-gold px-7 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-black shadow-lg transition hover:bg-gold-dark active:scale-[0.98] sm:w-auto"
+            className="inline-flex w-full  gap-2.5 rounded-full bg-gold  md:px-7 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-black shadow-lg transition hover:bg-gold-dark active:scale-[0.98] sm:w-auto"
           >
             <MessageCircle size={17} />
             Chat With Us on WhatsApp
